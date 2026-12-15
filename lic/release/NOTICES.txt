@@ -169,7 +169,7 @@ ctutils 0.4.8
 curve25519-dalek 4.1.3
     BSD-3-Clause
     taken under: BSD-3-Clause
-curve25519-dalek 5.0.0
+curve25519-dalek 5.1.0
     BSD-3-Clause
     taken under: BSD-3-Clause
 curve25519-dalek-derive 0.1.1
@@ -436,7 +436,7 @@ percent-encoding 2.3.2
 pesign 0.1.0
     MIT
     taken under: MIT
-pin-project-lite 0.2.17
+pin-project-lite 0.2.19
     Apache-2.0 OR MIT
     taken under: MIT
 potential_utf 0.1.6
@@ -538,16 +538,16 @@ security-framework-sys 2.17.0
 semver 1.0.28
     MIT OR Apache-2.0
     taken under: MIT
-serde 1.0.229
+serde 1.0.230
     MIT OR Apache-2.0
     taken under: MIT
-serde_core 1.0.229
+serde_core 1.0.230
     MIT OR Apache-2.0
     taken under: MIT
-serde_derive 1.0.229
+serde_derive 1.0.230
     MIT OR Apache-2.0
     taken under: MIT
-serde_json 1.0.151
+serde_json 1.0.157
     MIT OR Apache-2.0
     taken under: MIT
 serde_spanned 1.1.2
@@ -2095,7 +2095,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
----- anyhow 1.0.104 (LICENSE-MIT), atomic-waker 1.1.2 (LICENSE-MIT), curve25519-dalek-derive 0.1.1 (LICENSE-MIT), displaydoc 0.2.7 (LICENSE-MIT), itoa 1.0.18 (LICENSE-MIT), kvm-ioctls 0.25.1 (LICENSE-MIT), lazy_static 1.5.1 (LICENSE-MIT), linux-raw-sys 0.12.1 (LICENSE-MIT), once_cell 1.21.4 (LICENSE-MIT), pin-project-lite 0.2.17 (LICENSE-MIT), proc-macro2 1.0.107 (LICENSE-MIT), quote 1.0.47 (LICENSE-MIT), rustix 1.1.6 (LICENSE-MIT), rustversion 1.0.23 (LICENSE-MIT), semver 1.0.28 (LICENSE-MIT), serde 1.0.229 (LICENSE-MIT), serde_core 1.0.229 (LICENSE-MIT), serde_derive 1.0.229 (LICENSE-MIT), serde_json 1.0.151 (LICENSE-MIT), simd_cesu8 1.2.0 (LICENSE-MIT), syn 2.0.119 (LICENSE-MIT), syn 3.0.7 (LICENSE-MIT), thiserror 2.0.21 (LICENSE-MIT), thiserror-impl 2.0.21 (LICENSE-MIT), unicode-ident 1.0.26 (LICENSE-MIT), wasi 0.11.1+wasi-snapshot-preview1 (LICENSE-MIT), wasip2 1.0.4+wasi-0.2.12 (LICENSE-MIT), wit-bindgen 0.57.1 (LICENSE-MIT), zmij 1.0.23 (LICENSE-MIT) ----
+---- anyhow 1.0.104 (LICENSE-MIT), atomic-waker 1.1.2 (LICENSE-MIT), curve25519-dalek-derive 0.1.1 (LICENSE-MIT), displaydoc 0.2.7 (LICENSE-MIT), itoa 1.0.18 (LICENSE-MIT), kvm-ioctls 0.25.1 (LICENSE-MIT), lazy_static 1.5.1 (LICENSE-MIT), linux-raw-sys 0.12.1 (LICENSE-MIT), once_cell 1.21.4 (LICENSE-MIT), pin-project-lite 0.2.19 (LICENSE-MIT), proc-macro2 1.0.107 (LICENSE-MIT), quote 1.0.47 (LICENSE-MIT), rustix 1.1.6 (LICENSE-MIT), rustversion 1.0.23 (LICENSE-MIT), semver 1.0.28 (LICENSE-MIT), serde 1.0.230 (LICENSE-MIT), serde_core 1.0.230 (LICENSE-MIT), serde_derive 1.0.230 (LICENSE-MIT), serde_json 1.0.157 (LICENSE-MIT), simd_cesu8 1.2.0 (LICENSE-MIT), syn 2.0.119 (LICENSE-MIT), syn 3.0.7 (LICENSE-MIT), thiserror 2.0.21 (LICENSE-MIT), thiserror-impl 2.0.21 (LICENSE-MIT), unicode-ident 1.0.26 (LICENSE-MIT), wasi 0.11.1+wasi-snapshot-preview1 (LICENSE-MIT), wasip2 1.0.4+wasi-0.2.12 (LICENSE-MIT), wit-bindgen 0.57.1 (LICENSE-MIT), zmij 1.0.23 (LICENSE-MIT) ----
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -2844,10 +2844,11 @@ LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
 NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
----- curve25519-dalek 5.0.0 (LICENSE) ----
+---- curve25519-dalek 5.1.0 (LICENSE) ----
 
 Copyright (c) 2016-2021 isis agora lovecruft. All rights reserved.
 Copyright (c) 2016-2021 Henry de Valence. All rights reserved.
+Copyright (c) 2025-2026 The Beneficial AI Foundation. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
