@@ -869,3 +869,66 @@ memory by the host family; its hello does not say bit 28, and a
 level is (`qsi/server/src/families/base.rs`). `cargo clippy --workspace
 --all-targets -D warnings`, `cargo test --workspace` and
 `build doctor` pass at the pin.
+
+## 2026-12-14: V1R0M0 released from CI
+
+### Every suite at `fdbb009`
+
+On GitHub's runners, `ci` (run 45359413415) and every shard of `qemu`
+(run 45359411614) pass at `fdbb009`. In WSL, from empty targets in a
+fresh clone with the QS/400 guest media built at the pin, `build
+doctor`, rustfmt, clippy and the unit tests pass, 152 suites of 154 and
+every fuzz target for 60 s with no finding. The two:
+
+- `svc-problem-pool` (passed again alone): a unit that failed between
+  the pool service's look at its set's events and its taking a hot
+  spare was posted after the spare took its place, under the spare's
+  location and serial; the spare's own failure then counted into the
+  same problem. `feeb95c`: the events are looked at again just before
+  a spare is taken, and a failure between that look and the swap is
+  posted as the unit it was.
+- `memory-clean` failed twice and passed twice. Once the partition
+  `FILLED`, a test image filled with the marker, oopsed right after its
+  dump was written: page table entries of its kernel held the marker's
+  bytes (`PTE 53444e452d4e4f49`, `2d464f2d45554449`), and it panicked.
+  The other time it did not end at a shut down and the host ended it.
+  This is Section 1's fault, three levels deep in WSL: nothing in
+  `qsvmm`'s pause or dump writes a guest's memory. CI's runners, two
+  levels deep under no hypervisor of WSL's, have not shown it.
+
+### The nightly
+
+Every nightly from 2026-11-28 to 2026-12-14 failed. Its update job did
+every night: it ran the update suites without the QS/400 guest image,
+which `svc-update` needs; they are `qemu`'s update and update-keys
+shards too, which have it, so `62d1184` drops the job. Besides, on some
+nights one shard failed, never the same suite twice running: a QS/400
+guest that did not finish its IPL in time (`C6001011`, `C6001012`,
+`C6001050`, `D1001090`) in `partition-recorded`, `partition-ipl-a`,
+`partition-attributes`, `partition-identity`, `service-silent`,
+`service-dump-restart`, `service-host-power-off`, `pio-tape-span`;
+`install-display` and `pio-tape-volumes` once each; and
+`partition-core-sched` on 2026-12-05 and 06, where both partitions
+were seen running on one core's two threads at once (26 and 38 times
+of about 2400 looks) on a hosted runner. No log shows a guest's kernel
+fault.
+
+### The release
+
+On Cody's word V1R0M0 is released with the qualification on the Dell
+done so far (installed, Secure Boot, an update and a rollback, no
+issue; `docs/QUALIFICATION.md`), Section 1's fault named in its release
+notes' limits, and the joint gate with QS/MC and the trademark review
+to come. It is built and signed by `release.yml` from the tag, with the
+`release` environment's keys (`docs/RELEASING.md`).
+
+### Not done
+
+- `BLOCKED(phase11)`: Section 1's fault has no cause; `memory-clean`
+  three levels deep in WSL shows it at times. The Dell's `soak-faults`
+  says whether it is ours.
+- `BLOCKED(phase11)`: the QS/400 guest's IPL that stalls on a hosted
+  runner now and then, and `partition-core-sched`'s two runs at once
+  there, are not explained.
+- `NEEDS-CODY`: the `release` environment and its three secrets, then
+  the tag; the joint gate with QS/MC; the trademark review.

@@ -1,9 +1,7 @@
 # QS/VS V1R0M0 release notes
 
 QS/VS (Quartz Systems/Virtual Server) V1R0M0, version 1.0.0: the first
-release. This is the release candidate; the release is tagged once the
-runs on a real machine and the joint gate with QS/MC are done ("What the
-tag waits on", below).
+release.
 
 ## What QS/VS is
 
@@ -65,8 +63,17 @@ processors. Its hardening (`docs/SECURITY.md`) is new in this release.
 
 ## Known limits
 
-- **Hardware.** Everything has run under QEMU, nested; the first real
-  machine's qualification is `docs/QUALIFICATION.md`.
+- **Hardware.** Every suite runs under QEMU, nested. On a real machine
+  (a Dell PowerEdge) this release was installed, started under Secure
+  Boot, updated and rolled back; the rest of the real machine's
+  qualification is still to be done (`docs/QUALIFICATION.md`).
+- **A partition's memory.** Under deep nested virtualization (a host in
+  QEMU in a virtual machine of its own, three levels down), a partition
+  has twice been seen to find words of its memory changed, as a write
+  through a stale address translation would leave: once in a soak, and
+  once right after its memory was dumped. It has not been seen on a
+  real machine or on CI's runners, and its cause is not known. A
+  system that stops this way is worth a report (below).
 - **Resources.** A partition's processors and memory change only at its
   activation; a running shared partition's entitlement can change.
   Cores are given without regard to sockets: on a machine of two
@@ -97,17 +104,13 @@ service's view of every partition; it never holds the host's private
 key, the users' password hashes or the consoles' pins
 (`docs/DUMPS.md`).
 
-## What the tag waits on
+## After this release
 
-Each is Cody's:
+Not done for V1R0M0, and to come:
 
-- The release keys made and kept offline, and this release built with
-  them (`docs/RELEASING.md`).
-- The real machine's qualification, every item (`docs/QUALIFICATION.md`),
-  the fortnight's soak among them.
+- The rest of the real machine's qualification (`docs/QUALIFICATION.md`),
+  the fortnight's soak and the soak of partitions' faults among it.
 - The joint gate with QS/MC: QS/MC pairs with a host and runs a
   partition's whole life through it (`docs/OPEN_QUESTIONS.md` item 40).
-- The CI's first push, and the nightly run green on it
-  (`docs/OPEN_QUESTIONS.md` item 6).
 - The names reviewed for trademarks: QS/VS, QS/MC, QS/400, Quartz
   Systems, QSI (`docs/PHASE11.md`).

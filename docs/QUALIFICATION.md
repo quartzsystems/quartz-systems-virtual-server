@@ -119,5 +119,13 @@ image, and say so.
       the Dell with partitions dedicated real cores and pools on its
       own disks, by hand, timed from `qsictl`.
 
-When every box is ticked, `docs/RELEASE_NOTES_V1R0M0.md` says the
-hardware qualified, and the tag can be made (`docs/RELEASING.md`).
+When every box is ticked, the release notes say the hardware
+qualified (`docs/RELEASING.md`).
+
+## V1R0M0
+
+V1R0M0 is tagged before every box is ticked, on Cody's word. By
+2026-12-14 Cody had seen on the Dell, with no issue: the installation,
+an installed host started under Secure Boot, an update installed and
+confirmed, and one rolled back. Its release notes say so, and list the
+rest as to come.
