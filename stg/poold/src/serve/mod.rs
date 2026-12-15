@@ -435,29 +435,7 @@ impl Core {
             return;
         };
         let name = self.pools[i].label.name.clone();
-        for event in set.events() {
-            if let SetEvent::Failed { member, what } = event {
-                let u = self.pools[i].label.units.get(member).cloned();
-                let about = [unit_about(member, u.as_ref()), pool_about(&name)];
-                let (serial, location) = u.map(|u| (u.serial, u.location)).unwrap_or_default();
-                self.post_about(
-                    &refcode::POOL_UNIT_FAILED,
-                    &format!(
-                        "{name}, unit {} {} serial {serial}: {what}",
-                        member + 1,
-                        where_(&location)
-                    ),
-                    &about,
-                );
-                if self.pools[i]
-                    .work
-                    .as_ref()
-                    .is_some_and(|w| w.member == member)
-                {
-                    self.pools[i].work = None;
-                }
-            }
-        }
+        self.post_failures(i, set.events(), None);
         self.pools[i].write_label(names, clock(), false);
         // A mirror keeps its last unit in service whatever it does: a
         // transfer the set failed says no unit was left to serve it.
@@ -487,12 +465,53 @@ impl Core {
         self.work(i, &set);
     }
 
+    /// Post the units `events` say failed. A failure of `replaced`'s
+    /// member is its unit before the spare took its place.
+    fn post_failures(
+        &mut self,
+        i: usize,
+        events: Vec<SetEvent>,
+        replaced: Option<(usize, &pool::label::Unit)>,
+    ) {
+        let name = self.pools[i].label.name.clone();
+        for event in events {
+            let SetEvent::Failed { member, what } = event else {
+                continue;
+            };
+            let u = match replaced {
+                Some((m, old)) if m == member => Some(old.clone()),
+                _ => self.pools[i].label.units.get(member).cloned(),
+            };
+            let about = [unit_about(member, u.as_ref()), pool_about(&name)];
+            let (serial, location) = u.map(|u| (u.serial, u.location)).unwrap_or_default();
+            self.post_about(
+                &refcode::POOL_UNIT_FAILED,
+                &format!(
+                    "{name}, unit {} {} serial {serial}: {what}",
+                    member + 1,
+                    where_(&location)
+                ),
+                &about,
+            );
+            if self.pools[i]
+                .work
+                .as_ref()
+                .is_some_and(|w| w.member == member)
+            {
+                self.pools[i].work = None;
+            }
+        }
+    }
+
     /// A failed member's place given to a hot spare.
     fn take_spare(&mut self, i: usize, set: &Set) {
-        let p = &mut self.pools[i];
-        if p.spares.is_empty() {
+        if self.pools[i].spares.is_empty() {
             return;
         }
+        // A unit that failed since the turn's look is posted as itself
+        // before a spare can take its place.
+        self.post_failures(i, set.events(), None);
+        let p = &mut self.pools[i];
         let taken = match set {
             Set::Mirror(m) => m.take_spare(&mut p.spares),
             Set::Parity(s) => s.take_spare(&mut p.spares),
@@ -510,6 +529,11 @@ impl Core {
             unit.serial.clone_from(&spare.serial);
             unit.location.clone_from(&spare.location);
         }
+        // One that failed between that look and the swap is the old unit.
+        if let Some(old) = &old {
+            self.post_failures(i, set.events(), Some((member, old)));
+        }
+        let p = &mut self.pools[i];
         let names = self.host.names;
         p.write_label(names, clock(), true);
         let detail = format!(
