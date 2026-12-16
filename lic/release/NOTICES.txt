@@ -1,4 +1,4 @@
-QS/VS V1R0M0 third-party notices
+QS/VS V1R0M1 third-party notices
 
 QS/VS is licensed under the MIT license (the LICENSE file of its source).
 It contains the work of others, listed here with their licenses:
