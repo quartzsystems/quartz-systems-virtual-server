@@ -65,7 +65,8 @@ pub fn functions(run: &Run<'_>) -> Result<String, String> {
         shown.push(panel(&mut guest, id, f)??);
     }
     let twenty = panel(&mut guest, id, 20)??;
-    if !twenty.contains(&serial_number) || !twenty.contains("V1R0M0") {
+    let host = release::RELEASE.to_string();
+    if !twenty.contains(&serial_number) || !twenty.contains(&host) {
         return Err(format!("20: {twenty}"));
     }
     shown.push(twenty);
@@ -242,7 +243,12 @@ pub fn terminal(run: &Run<'_>) -> Result<String, String> {
         header.serial.as_str(),
         header.code.as_str(),
         header.release.as_str(),
-    ) != ("PROD", serial_number.as_str(), "B1001060", "V1R0M0")
+    ) != (
+        "PROD",
+        serial_number.as_str(),
+        "B1001060",
+        release::RELEASE.to_string().as_str(),
+    )
     {
         return Err(format!("the header: {header:?}"));
     }
@@ -272,11 +278,12 @@ pub fn terminal(run: &Run<'_>) -> Result<String, String> {
     Ok(format!(
         "dbgkill JOB(*STG): B1001060, the partition held in Error with it current and its memory \
          kept; 34 wrote {name}: {} bytes, {} taken of {} MiB of memory; its header names PROD, \
-         {serial_number}, B1001060 and V1R0M0; readelf takes it: an x86-64 core, {loads} \
+         {serial_number}, B1001060 and {}; readelf takes it: an x86-64 core, {loads} \
          segments of memory and a prstatus note a processor; still {} after the dump",
         d.bytes,
         d.allocated,
         super::QS400_MEMORY_MIB,
+        release::RELEASE,
         still.state.word()
     ))
 }
