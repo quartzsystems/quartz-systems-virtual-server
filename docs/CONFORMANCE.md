@@ -174,11 +174,14 @@ Built in a target of their own, signed by the same key as the test
 image, as `qemu.yml` does:
 
 ```
-QSVS_TARGET_DIR=<other> QSVS_RELEASE=V1R0M1 QSVS_FIXES=QV00001 \
+QSVS_TARGET_DIR=<other> QSVS_RELEASE=V1R0M2 QSVS_FIXES=QV00001 \
   cargo run -p build -- all --test-image
-QSVS_TARGET_DIR=<other> QSVS_RELEASE=V1R0M1 QSVS_FIXES=QV00001 \
+QSVS_TARGET_DIR=<other> QSVS_RELEASE=V1R0M2 QSVS_FIXES=QV00001 \
   cargo run -p build -- update --test-image
 ```
+
+`QSVS_RELEASE` names a release later than `VERSION`'s (V1R0M1), so
+the suites see the release change; an older one is refused.
 
 `<other>/test-image/images/qsvs-*-update-*.upd` installs and its trial
 confirms. One that cannot confirm is the same image on a host started

@@ -122,12 +122,12 @@ jobs:
           QSVS_TRUSTED_KEYS: ${{ runner.temp }}/keys/k2/qsvs-release.pub
       - run: cargo run -q -p build -- test --media iso
       # The other release the update suites install, and the one whose
-      # partition definitions are of schema 2: V1R0M1, signed by the
-      # test image's key, built in a target of their own.
-      - name: Update images of V1R0M1
+      # partition definitions are of schema 2: the release after this
+      # one, signed by the test image's key, built in a target of its own.
+      - name: Update images of the next release
         env:
           QSVS_TARGET_DIR: ${{ runner.temp }}/next
-          QSVS_RELEASE: V1R0M1
+          QSVS_RELEASE: V1R0M2
           QSVS_FIXES: QV00001
         run: |
           cargo run -q -p build -- all --test-image
