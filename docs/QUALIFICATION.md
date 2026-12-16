@@ -129,3 +129,10 @@ V1R0M0 is tagged before every box is ticked, on Cody's word. By
 an installed host started under Secure Boot, an update installed and
 confirmed, and one rolled back. Its release notes say so, and list the
 rest as to come.
+
+## The names
+
+NEEDS-CODY: the names QS/VS, QS/MC, QS/400, Quartz Systems and QSI
+reviewed for trademarks before a release says they are cleared. This is
+the one place it is tracked; the release notes and `docs/PHASE11.md`
+point here.

@@ -27,27 +27,41 @@ as recommended and left 6, 36 and 37 as they were. Phase 8 raised 40
 to 43. Step 0 of Phase 9 closed 41 and 42; Phase 9 left 6, 36, 37, 40
 and 43 as they were (43 is now answered by the host itself at its
 IPL), and raised 44. Phase 10 left them as they were. Phase 11 closed 7
-(Secure Boot, below) and added the nightly run to 6.
+(Secure Boot, below) and added the nightly run to 6. The V1R0M1 handoff
+(2026-12-16) had 6 say what CI does today and 40 where the gate is run.
 
 ## Open
 
 ### 6. The QEMU job in CI (NEEDS-CODY)
 
-`.github/workflows/qemu.yml` has not run on GitHub, because nothing is
-pushed. Recommended, and done as far as it can be without a push: the
-job as it is, on GitHub-hosted runners, with Phase 5's suites in two
-shards of their own (`pools`, `media` in `.github/qemu-shards.txt`) and
-QS/400's installation ISO built beside its guest image with
-`tools/conformance/qs400/pool-install.rsp`, cached by the pin and the
-response file. The partition suites run a partition three levels deep;
-should the hosted runners not nest that far, the `vmm`, `qs400`,
-`partd`, `pools` and `media` shards move to a self-hosted runner on
-the Dell machine and the rest stay hosted. Nothing more can be seen
-before the first push, which is Cody's. Since Phase 11 the same job is
-called by `.github/workflows/nightly.yml`, which adds the release built
-twice, the stream, the update suites, the fuzz targets and an hour's
-soak; its runner is the `QSVS_NIGHTLY_RUNS_ON` variable, one line to
-move it to a self-hosted runner (the workflow's header says how).
+What CI does today, on GitHub-hosted runners (`ubuntu-24.04`), each
+workflow on a push to `main` and a pull request unless said:
+
+- `ci.yml`: rustfmt, clippy on the host and on musl, the unit tests,
+  `build deny`, and every fuzz target for 60 s.
+- `qemu.yml`: one job builds the release image, the test image with
+  release-style keys, the V1R0M1 update images and QS/400's guest
+  image and installation ISO at the pin (cached by the pin and the
+  response file), and runs the ISO to its first screen; then one job a
+  shard of `.github/qemu-shards.txt` runs its suites against those
+  images, the shards side by side. Every suite is in one shard, which
+  the images job checks. Every shard passed at `fdbb009`
+  (2026-12-14). A hosted runner nests the partitions three levels
+  deep; its waits that scale with the boot's are 2.5 times as long
+  (`QSVS_BOOT_TIMEOUT=150`).
+- `nightly.yml`, at 03:17 UTC and by hand: `qemu.yml` whole, `build
+  release` twice from empty and compared, the fuzz targets longer, and
+  an hour's soak; its runner is the `QSVS_NIGHTLY_RUNS_ON` variable, one
+  line to move it to a self-hosted runner (the workflow's header says
+  how). `build doctor` holds each job's suites to the images it builds.
+- `release.yml`, on a tag: the release built twice and signed with the
+  `release` environment's keys (`docs/RELEASING.md`).
+
+What stays open: a QS/400 guest's IPL that stalls now and then on a
+hosted runner (`docs/PHASE11.md`), which a failing suite now keeps the
+evidence of. Should it not be explained there, the `partd`, `qs400`
+and `network-qs400` shards move to a self-hosted runner on the Dell
+machine (Cody's) and the rest stay hosted.
 
 ### 37. Management on a VLAN of a switch (answered for V1; NEEDS-CODY after)
 
@@ -69,12 +83,12 @@ today, and never a VLAN a partition is on.
 ### 40. The joint gate with QS/MC (open)
 
 Phase 8's server is proven from the harness, a console made of QS/400's
-own crates (`qsictl`'s link), and from `qsictl`. QS/MC does not exist
-yet. Whether the host does what QS/MC needs is proven only when QS/MC
-pairs with a host and runs a partition's whole life through it, and
-that gate is open until then. Recommended: QS/MC's first phase that
-talks to a host runs Phase 8's suite 4 (`qsi-end-to-end`) with QS/MC in
-the harness's place, against this phase's image.
+own crates (`qsictl`'s link), and from `qsictl`. Whether the host does
+what QS/MC needs is proven only when QS/MC pairs with a host and runs a
+partition's whole life through it. The gate is run from QS/MC, by its
+own harness, against a QS/VS test image at the commit QS/MC pins:
+`docs/CONFORMANCE.md` ("For QS/MC's joint gate") is what that harness
+is given. It stays open until QS/MC's record names its run.
 
 ### 43. The Dell's processor and graviola (NEEDS-CODY)
 
