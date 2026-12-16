@@ -1074,10 +1074,21 @@ switch services, the QSI host server pairing, serving a console and
 reading the host's dumps. `service-panel` and `service-terminal` now
 take the host's release from the build, not `V1R0M0` (`d45b02a`).
 
-`NEEDS-CODY`: a dispatched nightly at `21d9d4d` or later, every suite
-on GitHub's runners, its run number here. Until it has run, the IPL
-stall on a hosted runner stays as the dated entry of 2026-12-14 left
-it.
+The nightly dispatched at `da22ac2` (run 49867170846; its first
+dispatch, 49866864215, was cancelled for the apt sources that
+`b5e65d4` had broken, kept again by `da22ac2`): the fuzz, soak and
+release jobs and 23 of the 25 shards passed. Two failed:
+
+- `service-console`: `service-install-console` saw the installed
+  system's sign-on. QS/400 had drawn its installer's status screen on
+  the console port, but the suite asked for the last screen by turns
+  and missed it. It now keeps one viewer from the activation and
+  checks every frame and update (the hook's `watch`, `c0664fa`); the
+  shard dispatched alone at `c0664fa` (run 49921249525) passed all
+  seven suites, the installer's screen 14653 ms into the watch.
+- `physio-tape`: `pio-tape-span`, the QS/400 guest's storage stalled
+  on a hosted runner (`request Hello running 29589 ms`), the stall
+  below, its evidence kept.
 
 ### Section 6: the release candidate
 
@@ -1118,7 +1129,7 @@ b91a5d33296886fce7848225a3294413d15476087dc05ab302b22177b30544a7  QSVS-V1R0M1-11
 At `21d9d4d`: clippy (host and musl), `cargo fmt --check`, every unit
 test, `build doctor` (the neutrality of `base/`, the headers, the CI
 jobs' suites and their images), `build deny` and `build notices
---check` pass. The tag, `v1.0.1`, is Cody's: `NEEDS-CODY`.
+--check` pass. The tag is `v1.0.1`.
 
 ### What each item became
 
@@ -1139,9 +1150,9 @@ jobs' suites and their images), `build deny` and `build notices
 | 5, the nightly's failures | the apt sources; the IPL stall unexplained, with evidence kept | `b5e65d4`, `1f4a834` |
 | 5, jobs and their images | `build doctor` | `faf1837` |
 | 5, evidence and milestones | kept on failure; milestones on success | `1f4a834` |
-| 5, a dispatched nightly | `NEEDS-CODY` | |
+| 5, a dispatched nightly | run 49867170846, 23 of 25; `service-console` again in 49921249525 | `da22ac2`, `c0664fa` |
 | 6, V1R0M1 | built twice, the same; updates both ways and back | `cda5c7a`, `377795b`, `d45b02a`, `4c28ff6`, `84f778b` |
-| 6, the tag | `NEEDS-CODY` | |
+| 6, the tag | `v1.0.1`, at the commit that records this | |
 
 ### Not done
 
@@ -1151,5 +1162,5 @@ jobs' suites and their images), `build deny` and `build notices
   `qsi-device-release`.
 - `BLOCKED(phase11)`: the QS/400 guest's IPL that stalls on a hosted
   runner is not explained; a failing suite now keeps its evidence.
-- `NEEDS-CODY`: a dispatched nightly at `21d9d4d` or later, its run
-  number here; the tag `v1.0.1` with the `release` environment's keys.
+- `NEEDS-CODY`: the release of the tag `v1.0.1` by `release.yml` with
+  the `release` environment's keys, its run number here.
