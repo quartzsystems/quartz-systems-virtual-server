@@ -28,6 +28,8 @@ ipc.workspace = true
 qsipart.workspace = true
 qvsmsg = { path = "../qvsmsg", version = "0.1.0" }
 loadsource = { path = "../../base/loadsource", version = "0.1.0" }
+# A pairing password for an outside harness (docs/CONFORMANCE.md).
+qsilocal = { path = "../../qsi/local", version = "0.1.0" }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 rustix = { workspace = true, features = ["termios", "mount"] }

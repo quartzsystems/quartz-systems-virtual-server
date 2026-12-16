@@ -116,15 +116,34 @@ pub fn pairing(run: &Run<'_>) -> Result<String, String> {
     .ok_or("no C2010040 for the password that expired")?;
     q.guest.type_keys(key::F12)?;
     titled(&mut q.guest, PAIRING, deadline)?;
+    // An outside harness's password, from the hook (docs/CONFORMANCE.md):
+    // a second console pairs with it, and the host it pins is the one
+    // the hook named.
+    let hooked = channel(&mut q.guest)?.pairing()?;
+    let by_hook = identity("MC5")?;
+    let print = pair(&q, &by_hook, &hooked.password, "MC5")?.fingerprint;
+    if print.hex() != hooked.fingerprint || !hooked.addresses.iter().any(|a| a.ends_with(":2300")) {
+        return Err(format!(
+            "the hook named {} on {:?}; pairing gave {}",
+            hooked.fingerprint,
+            hooked.addresses,
+            print.hex()
+        ));
+    }
     let list = option(&mut q.guest, 1, "Work with Paired Consoles", deadline)?;
-    if !list.contains("MC1") || list.contains("MC2") || list.contains("BAD") {
+    if !list.contains("MC1")
+        || !list.contains("MC5")
+        || list.contains("MC2")
+        || list.contains("BAD")
+    {
         return Err(format!("the consoles paired:\n{list}"));
     }
     Ok(format!(
         "{} paired once with the password shown, `{}` answered pinned; a second use refused \
          ({second}); five wrong passwords refused with five A2010030 and C2010040, the right \
          one refused after them ({after}); a password left past its five seconds refused \
-         ({expired}) with C2010040",
+         ({expired}) with C2010040; a second console paired with the hook's password, the \
+         host it pinned the one the hook named",
         me.name, me.release
     ))
 }

@@ -129,6 +129,13 @@ pub mod command {
     /// `dumpread <id> <name>`: a dump through the partition manager's
     /// streamed read: `ok <bytes> <sum>`.
     pub const DUMP_READ: &str = "dumpread";
+    /// `pairing`: a pairing password from the QSI host server's local
+    /// socket, as Service Tools option 4 starts one, for a harness that
+    /// cannot read the console: `line password <text>`, `line until
+    /// <seconds>`, `line attempts <n>`, `line fingerprint <hex>`, a
+    /// `line address <address:port>` each, then `ok`. Written to the
+    /// channel alone, never to a log.
+    pub const PAIRING: &str = "pairing";
 }
 
 /// The first words of an answer's lines.

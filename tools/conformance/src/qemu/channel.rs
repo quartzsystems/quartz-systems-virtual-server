@@ -17,6 +17,18 @@ use supervise::control::HostStatus;
 /// How long an ordinary command may take.
 const ANSWER: Duration = Duration::from_secs(10);
 
+/// What the `pairing` hook answers. No `Debug`: the password is not
+/// to be printed.
+#[derive(Clone, Default)]
+pub struct Pairing {
+    /// The password, as Service Tools would show it.
+    pub password: String,
+    /// The host's certificate's SHA-256, in hexadecimal.
+    pub fingerprint: String,
+    /// The addresses it listens on, each with its port.
+    pub addresses: Vec<String>,
+}
+
 /// The channel.
 pub struct Channel {
     stream: UnixStream,
@@ -175,6 +187,33 @@ impl Channel {
             )),
             _ => Err(format!("`sum {path}` answered {lines:?}")),
         }
+    }
+
+    /// A pairing password started at the QSI host server, for a harness
+    /// that does not read the console: the password, the host's
+    /// fingerprint and the addresses it listens on.
+    pub fn pairing(&mut self) -> Result<Pairing, String> {
+        let lines = self.ask(command::PAIRING)?;
+        let mut p = Pairing::default();
+        for line in &lines {
+            let Some((key, value)) = line
+                .strip_prefix(word::LINE)
+                .and_then(|l| l.trim().split_once(' '))
+            else {
+                continue;
+            };
+            match key {
+                "password" => p.password = value.to_string(),
+                "fingerprint" => p.fingerprint = value.to_string(),
+                "address" => p.addresses.push(value.to_string()),
+                _ => {}
+            }
+        }
+        if p.password.is_empty() || lines.last().map(String::as_str) != Some(word::OK) {
+            // The answer carries no password when it failed.
+            return Err(format!("`pairing` answered {:?}", lines.last()));
+        }
+        Ok(p)
     }
 
     /// A file's bytes.

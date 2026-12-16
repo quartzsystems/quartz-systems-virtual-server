@@ -749,6 +749,37 @@ pub fn try_it(verb: &str, what: &str) -> i32 {
     }
 }
 
+/// A pairing password started at the QSI host server, with what a
+/// console pins of the host.
+fn pairing() -> Vec<String> {
+    use qsilocal::Calls as _;
+    let socket = std::path::Path::new(release::RUN_DIR).join(qsilocal::SOCKET_FILE);
+    let mut client = qsilocal::Client::new(socket);
+    let password = match client.start_pairing() {
+        Ok(Ok(p)) => p,
+        Ok(Err(why)) => return error(why),
+        Err(e) => return error(format!("the QSI server: {e}")),
+    };
+    let interface = match client.interface() {
+        Ok(i) => i,
+        Err(e) => return error(format!("the QSI server: {e}")),
+    };
+    let mut lines = vec![
+        format!("{} password {}", word::LINE, password.text),
+        format!("{} until {}", word::LINE, password.until),
+        format!("{} attempts {}", word::LINE, password.attempts),
+        format!("{} fingerprint {}", word::LINE, interface.fingerprint),
+    ];
+    lines.extend(
+        interface
+            .addresses
+            .iter()
+            .map(|a| format!("{} address {a}", word::LINE)),
+    );
+    lines.push(word::OK.to_string());
+    lines
+}
+
 /// The answer to one command line.
 fn answer(line: &str) -> Vec<String> {
     let (name, rest) = line.split_once(' ').unwrap_or((line, ""));
@@ -788,6 +819,7 @@ fn answer(line: &str) -> Vec<String> {
         command::SCSI_PROBE => scsi_probe(rest),
         command::CONSOLE => crate::partition::console::console(rest),
         command::DUMP_READ => crate::partition::console::dump_read(rest),
+        command::PAIRING => pairing(),
         command::COPY => copy(rest),
         command::POWER_OFF => done(control().power_off()),
         command::RESTART => done(control().restart()),
