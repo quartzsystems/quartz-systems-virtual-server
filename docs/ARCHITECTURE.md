@@ -27,7 +27,7 @@ a side effect of other work.
 | Code update | One image: both slots' UKIs and a manifest signed by the build's key, verified against the running image's trusted keys (nothing turns that off), installed into the slot that does not run on every load-source disk, activated by a restart into it. The pending slot's first IPL keeps a copy of state; a slot that does not confirm (within 15 minutes) is followed by the old slot, which puts the copy back |
 | Disk layout | A load-source disk is GPT: ESP (slot A and B UKIs), a record partition, `QSVSDATA`. One disk, or two mirrored: each then has its own ESP and record, and `QSVSDATA` is one xfs on a protected set over the two. Two units that each ran without the other are not reconciled by the host: the operator chooses. Storage pools on other disks |
 | Local console | Service Tools on the display and the serial port, each its own session; the installer on both at once. QS/400's `console` and screen kit |
-| Identity | Release `V1R0M0` from `VERSION` (`1.0.0`). Fixes `QVnnnnn`. Message prefix `QVS`. Environment prefix `QSVS_`. Kernel command-line keys `qsvs.` |
+| Identity | Release `V1R0M1` from `VERSION` (`1.0.1`). Fixes `QVnnnnn`. Message prefix `QVS`. Environment prefix `QSVS_`. Kernel command-line keys `qsvs.` |
 | Confinement | Each `qsvmm` in namespaces of its own with an empty read-only root, then its own user with no capability, then a seccomp filter of its threads' calls, each kind of thread narrowing it; any other call ends it (`A2005190`). Every service but PID 1 keeps only the capabilities it needs and gains none. The root is read-only once the services start; nothing on a writable file system is executed (`docs/SECURITY.md`) |
 | Outbound | The host fetches nothing and makes no outbound connection but DHCP, DNS and NTP. A console downloads a release from the stream and brings it over QSI, or an operator brings it on a removable volume |
 | Signing | A release is signed with a release signing key (ed25519: manifests, the media's payload, the update image, the checksums, the stream's index) and its UKIs with a Secure Boot db key; `build release` refuses a development key, and an image signed with one says so. An image trusts its signer and the keys `QSVS_TRUSTED_KEYS` names, which is how a key is rotated (`docs/RELEASING.md`) |
@@ -472,7 +472,7 @@ release` refuses one. An image trusts its signer and the keys
 `QSVS_TRUSTED_KEYS` names, so a release can trust the next key before it
 is used (`docs/RELEASING.md`).
 
-**Identity.** The release is `V1R0M0`, from `VERSION` (`1.0.0`), through
+**Identity.** The release is `V1R0M1`, from `VERSION` (`1.0.1`), through
 QS/400's `vrm`. Fixes are numbered `QVnnnnn`, messages are prefixed
 `QVS`, every environment variable QS/VS reads starts `QSVS_` and every
 kernel command-line key `qsvs.`.

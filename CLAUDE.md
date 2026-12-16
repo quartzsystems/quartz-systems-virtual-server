@@ -335,7 +335,7 @@ See `docs/ARCHITECTURE.md`. Short form:
   code update, the service dump, the problem log, confinement, messages
   and the build's release helpers (`docs/BASE.md` says what each takes
   from the product).
-- **Identity.** Release `V1R0M0` from `VERSION` (`1.0.0`). Fixes
+- **Identity.** Release `V1R0M1` from `VERSION` (`1.0.1`). Fixes
   `QVnnnnn`. Message prefix `QVS`. Environment prefix `QSVS_`. Kernel
   command-line keys `qsvs.`.
 - **Kernel pin.** `kernel/VERSION` and `kernel/SHA256`, the same as
@@ -360,7 +360,7 @@ See `docs/ARCHITECTURE.md`. Short form:
 ## Layout
 
 ```
-VERSION         1.0.0, the release (V1R0M0)
+VERSION         1.0.1, the release (V1R0M1)
 kernel/         VERSION, SHA256, config/qsvs.config
 tools/          host tools
   qsictl/         the developer's QSI console, Linux and Windows, in no image (docs/QSICTL.md)
@@ -420,7 +420,7 @@ lic/            PID 1, release, installer, base services
   qsvsinstall/    the installer: base/install over QS/VS's media, disks and state
   qsvshook/       the test hooks' binary: the harness's channel, a failing service, the state churn
     src/partition/  what the partitions say, relayed to the serial port; the probe of requests no guest sends; a console viewer and a dump's read; a hostile system
-  release/        V1R0M0 over QS/400's vrm, the banner, the prefixes, the Appliance description, QS/VS's load-source and pool disk names
+  release/        V1R0M1 over QS/400's vrm, the banner, the prefixes, the Appliance description, QS/VS's load-source and pool disk names
   refcode/        host reference codes (docs/REFCODES.md), the code of each base event, the poster
   hostinv/        base/inventory with a hypervisor's fields: PCI devices' isolation groups, resets and interrupts, the IOMMU, huge pages, tape drives
 vmm/            the VMM: one process for one partition
@@ -457,7 +457,7 @@ qsi/            the QSI host server
 svc/            Service Tools
   tools/          qsvstools: QS/VS's menu, system status, the partition list, disk units, disk configuration, storage pools, the network's switches and management console pairing over base/panels; option 8's service functions and the problem log; option 10, I/O for partitions; the two sessions; the one panel PID 1 runs it for
   hostdump/       the host's dump over base/servicedump: its partitions, pools, switches and control groups, the consoles' pins left out
-docs/           ARCHITECTURE, BASE, CONFORMANCE, PHASE0 to PHASE11, SECURITY, RELEASING, RELEASE_NOTES_V1R0M0, OPERATIONS, QUALIFICATION, catalogue.schema.json, PHYSICALIO, PROBLEMS, UPDATE, QS400_GUEST, VMM, PARTD, SERVICE, PANEL, DUMPS, POOLD, VSWITCHD, NETWORK, STORAGE, RESOURCES, PROFILE, QSISERVER, QSICTL, MESSAGES, INSTALL, SERVICETOOLS, REFCODES, SEED, LOCATION, OPEN_QUESTIONS
+docs/           ARCHITECTURE, BASE, CONFORMANCE, PHASE0 to PHASE11, SECURITY, RELEASING, RELEASE_NOTES_V1R0M0 and _V1R0M1, OPERATIONS, QUALIFICATION, catalogue.schema.json, PHYSICALIO, PROBLEMS, UPDATE, QS400_GUEST, VMM, PARTD, SERVICE, PANEL, DUMPS, POOLD, VSWITCHD, NETWORK, STORAGE, RESOURCES, PROFILE, QSISERVER, QSICTL, MESSAGES, INSTALL, SERVICETOOLS, REFCODES, SEED, LOCATION, OPEN_QUESTIONS
 ```
 
 Category folders are created as phases need them. The full set: `tools/`
@@ -575,7 +575,10 @@ a test image and off for a release image, whatever the caller has.
   suite that shows each.
 - `docs/RELEASING.md`: the keys, their rotation, `build release`, the
   stream, what is checked before a tag.
-- `docs/RELEASE_NOTES_V1R0M0.md`: the release notes.
+- `docs/RELEASE_NOTES_V1R0M0.md`: V1R0M0's release notes, kept as
+  released.
+- `docs/RELEASE_NOTES_V1R0M1.md`: V1R0M1's: what changed, and what
+  V1R0M0's said that was not so.
 - `docs/OPERATIONS.md`: the operator's guide, from the day a host is
   installed.
 - `docs/QUALIFICATION.md`: what a real machine must show before the tag.
