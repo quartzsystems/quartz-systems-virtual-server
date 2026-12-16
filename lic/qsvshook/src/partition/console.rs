@@ -13,6 +13,14 @@
 //! `updates`, `ended`, `second`, `takeover`), then the screen as it was
 //! last shown, a `line` a row.
 //!
+//! `watch <id> <ms> <hex>`: one viewer, attached as soon as the
+//! partition has a console and kept, until a frame or update shows one
+//! of the texts the hex encodes (a line each) or `ms` passes: a screen
+//! that lasts a moment is not missed between two looks. The answer:
+//! `fact` lines (`attached_ms`, `frames`, `updates`, `ended`,
+//! `matched`, `matched_ms`), a `title <ms> <text>` for each screen it
+//! saw, then the matching screen (or the last), a `line` a row.
+//!
 //! `dumpread <id> <name>`: the dump through the socket's streamed read:
 //! `ok <bytes> <sum of its bytes>`.
 
@@ -182,6 +190,132 @@ fn second(id: u32) -> Vec<String> {
         Ok(Err(e)) => lines.push(format!("fact takeover={}", refused(&e))),
         Err(e) => lines.push(format!("fact takeover=error {e}")),
     }
+    lines
+}
+
+/// What `watch` saw.
+#[derive(Default)]
+struct Watched {
+    grid: Grid,
+    frames: u32,
+    updates: u32,
+    ended: String,
+    /// Each screen's first row with text, with when it came.
+    titles: Vec<(u128, String)>,
+    /// The text that showed, when, and the screen then.
+    matched: Option<(usize, u128, Vec<String>)>,
+}
+
+impl Watched {
+    fn rows(&self) -> Vec<String> {
+        (0..usize::from(self.grid.rows))
+            .map(|r| self.grid.row_text(r))
+            .collect()
+    }
+
+    /// After a frame or update: its title, and whether it is wanted.
+    fn look(&mut self, ms: u128, wanted: &[String]) {
+        let rows = self.rows();
+        let title = rows
+            .iter()
+            .map(|r| r.trim())
+            .find(|r| !r.is_empty())
+            .unwrap_or("")
+            .to_string();
+        if self.titles.last().is_none_or(|(_, t)| *t != title) && self.titles.len() < 200 {
+            self.titles.push((ms, title));
+        }
+        if self.matched.is_none() {
+            let text = rows.join("\n");
+            if let Some(i) = wanted.iter().position(|w| text.contains(w.as_str())) {
+                self.matched = Some((i, ms, rows));
+            }
+        }
+    }
+}
+
+/// The `watch` command.
+pub fn watch(rest: &str) -> Vec<String> {
+    let words: Vec<&str> = rest.split_whitespace().collect();
+    let (Some(id), Some(ms), Some(wanted)) = (
+        words.first().and_then(|w| w.parse::<u32>().ok()),
+        words.get(1).and_then(|w| w.parse::<u64>().ok()),
+        words
+            .get(2)
+            .and_then(|h| hex::decode(h).ok())
+            .and_then(|b| String::from_utf8(b).ok()),
+    ) else {
+        return vec!["error watch <id> <ms> <hex of lines>".into()];
+    };
+    let wanted: Vec<String> = wanted.lines().map(str::to_string).collect();
+    let start = Instant::now();
+    let until = start + Duration::from_millis(ms);
+    // The VMM's console comes a moment after the activation.
+    let (_, session) = loop {
+        match client().console(id, false) {
+            Ok(Ok(a)) => break a,
+            Ok(Err(e)) if Instant::now() >= until => {
+                return vec![format!("error refused {}", refused(&e))];
+            }
+            Err(e) if Instant::now() >= until => return vec![format!("error {e}")],
+            _ => thread::sleep(Duration::from_millis(100)),
+        }
+    };
+    let attached = start.elapsed().as_millis();
+    let seen = Arc::new(Mutex::new(Watched::default()));
+    let Ok(mut watching) = session.try_clone() else {
+        return vec!["error the session".into()];
+    };
+    let reader = {
+        let seen = seen.clone();
+        thread::spawn(move || {
+            loop {
+                let out = watching.next(Duration::from_secs(600));
+                let ms = start.elapsed().as_millis();
+                let mut s = lock(&seen);
+                match out {
+                    Ok(ConsoleOut::Frame { frame }) => {
+                        let _ = s.grid.apply(&FromSystem::Frame(frame));
+                        s.frames += 1;
+                    }
+                    Ok(ConsoleOut::Update { update }) => {
+                        let _ = s.grid.apply(&FromSystem::Update(update));
+                        s.updates += 1;
+                    }
+                    Ok(ConsoleOut::Serial { .. }) => continue,
+                    Ok(ConsoleOut::Ended { why }) => {
+                        s.ended = why;
+                        return;
+                    }
+                    Err(_) => return,
+                }
+                s.look(ms, &wanted);
+            }
+        })
+    };
+    while Instant::now() < until && !reader.is_finished() && lock(&seen).matched.is_none() {
+        thread::sleep(Duration::from_millis(20));
+    }
+    session.close();
+    let _ = reader.join();
+    let s = lock(&seen);
+    let mut lines = vec![
+        format!("fact attached_ms={attached}"),
+        format!("fact frames={}", s.frames),
+        format!("fact updates={}", s.updates),
+        format!("fact ended={}", s.ended),
+    ];
+    let rows = if let Some((i, at, rows)) = &s.matched {
+        lines.push(format!("fact matched={i}"));
+        lines.push(format!("fact matched_ms={at}"));
+        rows.clone()
+    } else {
+        lines.push("fact matched=none".into());
+        s.rows()
+    };
+    lines.extend(s.titles.iter().map(|(at, t)| format!("title {at} {t}")));
+    lines.extend(rows.iter().map(|r| format!("line {r}")));
+    lines.push("ok".into());
     lines
 }
 

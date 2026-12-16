@@ -18,7 +18,7 @@ use qsipart::console::Key;
 
 use super::{
     ipl_patience, key, keys, qs400_golden, qs400_host, qs400_spec, sign_on, typed, up, view,
-    wait_screen,
+    wait_screen, watch_screen,
 };
 use crate::qemu::image::blank;
 use crate::suite::base::{Run, channel};
@@ -133,7 +133,21 @@ pub fn install(run: &Run<'_>) -> Result<String, String> {
         "IPL or Install the System",
         "Select a Language",
     ];
-    let (i, first) = wait_screen(&mut guest, id, &wanted, deadline)?;
+    let watched = watch_screen(&mut guest, id, &wanted, deadline)?;
+    let Some((i, at_ms)) = watched.matched else {
+        let codes: Vec<String> = super::history(&mut guest, id)
+            .unwrap_or_default()
+            .iter()
+            .map(|p| format!("{} {}", p.time, p.code))
+            .collect();
+        return Err(format!(
+            "the console did not show {wanted:?}; the viewer {:?}; its screens, by milliseconds \
+             from the watch: {:?}; the partition's codes, by time: {codes:?}; the last \
+             screen:\n{}",
+            watched.facts, watched.titles, watched.text
+        ));
+    };
+    let first = format!("{}\n", watched.text);
     let golden = ["lic-status", "lic-menu", "no-os", "language"][i];
     if i == 0 {
         // The marks move as it goes: the title, then every step.
@@ -156,8 +170,8 @@ pub fn install(run: &Run<'_>) -> Result<String, String> {
     manager::ended(&mut guest, id, run.deadline())?;
     Ok(format!(
         "an IPL from source D with QS/400's ISO in the optical device: the installer's screen \
-         `{}` on the console port as QS/400's golden install/{golden}; the partition {} with \
-         code {}",
+         `{}` on the console port as QS/400's golden install/{golden}, {at_ms} ms into the \
+         watch, one viewer kept from the activation; the partition {} with code {}",
         wanted[i],
         s.state.word(),
         s.code

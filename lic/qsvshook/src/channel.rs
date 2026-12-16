@@ -818,6 +818,7 @@ fn answer(line: &str) -> Vec<String> {
         )),
         command::SCSI_PROBE => scsi_probe(rest),
         command::CONSOLE => crate::partition::console::console(rest),
+        command::WATCH => crate::partition::console::watch(rest),
         command::DUMP_READ => crate::partition::console::dump_read(rest),
         command::PAIRING => pairing(),
         command::HOST_DUMP => match control().take_dump("the harness".into()) {

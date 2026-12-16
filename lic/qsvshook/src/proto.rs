@@ -126,6 +126,10 @@ pub mod command {
     /// partition's console through the partition manager's socket
     /// (`partition::console`); the screen as it was last shown.
     pub const CONSOLE: &str = "console";
+    /// `watch <id> <ms> <hex>`: one viewer kept until the console shows
+    /// one of the texts (`partition::console`): which, when, each
+    /// screen's title with its time, and the screen.
+    pub const WATCH: &str = "watch";
     /// `dumpread <id> <name>`: a dump through the partition manager's
     /// streamed read: `ok <bytes> <sum>`.
     pub const DUMP_READ: &str = "dumpread";

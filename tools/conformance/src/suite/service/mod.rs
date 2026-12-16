@@ -147,6 +147,66 @@ pub fn wait_screen(
     }
 }
 
+/// What one viewer kept from the activation saw ([`watch_screen`]).
+#[derive(Debug, Default)]
+pub struct Watched {
+    /// Which of the texts showed, and how long after the watch began.
+    pub matched: Option<(usize, u64)>,
+    /// `fact` lines: `attached_ms`, `frames`, `updates`, `ended`.
+    pub facts: Vec<(String, String)>,
+    /// Each screen's title, with its time in milliseconds.
+    pub titles: Vec<String>,
+    /// The matching screen, or the last.
+    pub text: String,
+}
+
+/// Keep one viewer on `id`'s console, attached as soon as it has one,
+/// until it shows any of `needles` or `deadline`: a screen shown for a
+/// moment is seen, as a look every so often may not.
+pub fn watch_screen(
+    guest: &mut Session,
+    id: u32,
+    needles: &[&str],
+    deadline: Instant,
+) -> Result<Watched, String> {
+    let ms = deadline
+        .saturating_duration_since(Instant::now())
+        .as_millis();
+    let line = format!(
+        "{} {id} {ms} {}",
+        command::WATCH,
+        hex::encode(needles.join("\n"))
+    );
+    let lines = guest
+        .channel(Instant::now() + Duration::from_secs(10))?
+        .ask_within(
+            &line,
+            Duration::from_millis(u64::try_from(ms).unwrap_or(u64::MAX)) + Duration::from_secs(60),
+        )?;
+    let mut w = Watched::default();
+    let mut rows = Vec::new();
+    let (mut which, mut at) = (None, None);
+    for l in lines {
+        if let Some(fact) = l.strip_prefix("fact ") {
+            let (k, v) = fact.split_once('=').unwrap_or((fact, ""));
+            match k {
+                "matched" => which = v.parse::<usize>().ok(),
+                "matched_ms" => at = v.parse::<u64>().ok(),
+                _ => w.facts.push((k.to_string(), v.to_string())),
+            }
+        } else if let Some(t) = l.strip_prefix("title ") {
+            w.titles.push(t.to_string());
+        } else if let Some(row) = l.strip_prefix("line ") {
+            rows.push(row.to_string());
+        } else if l.starts_with("line") {
+            rows.push(String::new());
+        }
+    }
+    w.matched = which.zip(at);
+    w.text = rows.join("\n");
+    Ok(w)
+}
+
 /// What a viewer attached through the hooks saw.
 #[derive(Debug, Default)]
 pub struct Viewed {
