@@ -248,8 +248,7 @@ pub fn terminal(run: &Run<'_>) -> Result<String, String> {
         serial_number.as_str(),
         "B1001060",
         release::RELEASE.to_string().as_str(),
-    )
-    {
+    ) {
         return Err(format!("the header: {header:?}"));
     }
     let readelf = std::process::Command::new("readelf")
