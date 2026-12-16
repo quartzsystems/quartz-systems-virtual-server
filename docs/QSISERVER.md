@@ -104,7 +104,13 @@ switches and storage pools made and changed; `PARTITION_V3`, a
 partition's settings and a create at a chosen ID; `ACTIVATIONS`;
 `POWER_ON`; `PANEL_FUNCTIONS`; `PROBLEM_NOTES`, service version 2;
 `DUMP_SPACE`. Bit 27 (`FIX_LEVEL`) is not said: the host keeps no
-cumulative fix level of its own. A request is checked by QSI's own bounds
+cumulative fix level of its own. Bit 28 (`RESOURCES`) is not said:
+the host family gives the host's processors and memory. Bit 29
+(device release: the host family's `Releasable`, `Release` and
+`TakeBack`) is not said yet: Service Tools option 10 refuses a release
+or a take back for reasons QSI's `ReleaseBar` has no value for
+(`docs/PHASE11.md`, 2026-12-16), and each is refused as not agreed
+until QS/400 gives them one. A request is checked by QSI's own bounds
 (`QSI0002`), then translated (`qsi/server/src/families`, following
 `docs/QSI.md` section 8):
 
