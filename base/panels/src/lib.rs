@@ -21,6 +21,9 @@
 //! - [`units`]: the load source's units, protection started, a failed
 //!   unit replaced and its rebuild watched, behind [`units::LoadSource`];
 //!   the product's own options beside them.
+//! - [`volume`]: a removable volume, found, mounted through a
+//!   [`volume::Mounter`] the panels are handed, listed, copied from and
+//!   to, released.
 
 #![forbid(unsafe_code)]
 
@@ -34,6 +37,7 @@ pub mod panel;
 pub mod screens;
 pub mod tools;
 pub mod units;
+pub mod volume;
 
 pub use panel::{Help, Named, Panel, PanelFlow, Runner};
 pub use scrkit::panel::{End, Flow};

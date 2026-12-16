@@ -247,8 +247,9 @@ impl Panel<Env, Outcome> for Copy {
 
     fn enter(&mut self, fields: &[String], _env: &mut Env) -> Step {
         let device = fields.first().map_or("", |f| f.trim());
-        let mounted = match volume::mount(device, true) {
-            Ok(m) => m,
+        let mut direct = volume::mounter();
+        let mounted = match panels::volume::Volume::open(&mut direct, device, true) {
+            Ok(v) => v,
             Err(e) => return Flow::Error(e),
         };
         match copy(&self.dump, mounted.path()) {

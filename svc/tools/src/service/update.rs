@@ -7,6 +7,7 @@
 
 use console::Screen;
 use panels::ui::{self, FormLine};
+use panels::volume::Volume;
 use panels::{Flow, Help, Named, Panel, PanelFlow, kit};
 use update::proto::{Attempt, Calls as _, Slot, Status, Verification};
 
@@ -182,8 +183,9 @@ impl Panel<Env, Outcome> for FromVolume {
 
     fn enter(&mut self, fields: &[String], _env: &mut Env) -> Step {
         let device = fields.first().map_or("", |f| f.trim()).to_string();
-        let files = match volume::mount(&device, false) {
-            Ok(m) => volume::files(m.path(), "upd"),
+        let mut direct = volume::mounter();
+        let files = match Volume::open(&mut direct, &device, false) {
+            Ok(v) => v.files("upd"),
             Err(e) => return Flow::Error(e),
         };
         if files.is_empty() {
@@ -249,11 +251,12 @@ impl Panel<Env, Outcome> for Choose {
             2 => true,
             _ => return Flow::Error("Option not valid.".into()),
         };
-        let mounted = match volume::mount(&self.device, false) {
-            Ok(m) => m,
+        let mut direct = volume::mounter();
+        let mounted = match Volume::open(&mut direct, &self.device, false) {
+            Ok(v) => v,
             Err(e) => return Flow::Error(e),
         };
-        let Some(path) = volume::within(mounted.path(), file) else {
+        let Some(path) = mounted.file(file) else {
             return Flow::Error("The file is not on the volume.".into());
         };
         let staged = env
