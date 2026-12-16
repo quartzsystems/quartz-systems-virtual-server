@@ -57,6 +57,9 @@ pub struct Host {
     /// The partitions activated now, from the partition manager; none
     /// when it does not answer.
     pub running: fn() -> Option<Vec<u32>>,
+    /// Its confinement, entered once the socket is bound, while it is
+    /// one thread (`release::reach`).
+    pub reach: fn() -> std::io::Result<()>,
 }
 
 /// How often the loop looks.
@@ -303,6 +306,9 @@ pub fn run(host: Host) -> String {
     // The QSI host server asks too.
     if let Err(e) = release::share_with_server(&socket) {
         return format!("{}: {e}", socket.display());
+    }
+    if let Err(e) = (host.reach)() {
+        return format!("its confinement: {e}");
     }
     let core: Shared = Arc::new(Mutex::new(core));
     let for_socket = core.clone();

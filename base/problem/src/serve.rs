@@ -45,6 +45,9 @@ pub struct Host {
     pub data: PathBuf,
     /// Share the socket with the QSI server's group.
     pub share: fn(&std::path::Path) -> std::io::Result<()>,
+    /// Its confinement, entered once the socket is bound, while it is
+    /// one thread (`confine::landlock`).
+    pub reach: fn() -> std::io::Result<()>,
 }
 
 /// How often the history is read.
@@ -284,6 +287,9 @@ pub fn run(host: Host) -> String {
     };
     if let Err(e) = (host.share)(&socket) {
         return format!("{}: {e}", socket.display());
+    }
+    if let Err(e) = (host.reach)() {
+        return format!("its confinement: {e}");
     }
     let core: Shared = Arc::new(Mutex::new(Core {
         book,

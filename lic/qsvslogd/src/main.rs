@@ -18,7 +18,9 @@ fn main() {
         ..logd::files::Limits::default()
     };
     // It returns only when it could not start.
-    let Err(e) = logd::serve::run(&APPLIANCE, limits);
+    let Err(e) = logd::serve::run(&APPLIANCE, limits, || {
+        release::reach::enter(&release::reach::logd())
+    });
     eprintln!("the log service did not start: {e}");
     std::process::exit(1);
 }

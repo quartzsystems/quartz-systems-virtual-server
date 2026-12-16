@@ -51,7 +51,9 @@ fn main() {
 
     static APPLIANCE: release::Appliance = release::appliance(remote::post, note);
     // It returns only when it could not start.
-    let Err(e) = netd::serve::run(&APPLIANCE, reserved);
+    let Err(e) = netd::serve::run(&APPLIANCE, reserved, || {
+        release::reach::enter(&release::reach::netd())
+    });
     eprintln!("the network service did not start: {e}");
     std::process::exit(1);
 }

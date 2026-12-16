@@ -33,8 +33,10 @@ fn main() {
         let own = PathBuf::from(release::DATA_DIR).join("qsi");
         let local = PathBuf::from(release::RUN_DIR).join(qsilocal::SOCKET_FILE);
         let prepared = sys::own_directory(&own, release::QSI_USER)
+            .and_then(|()| sys::dumps_directory(&dumps(), release::QSI_USER))
             .and_then(|()| sys::local_socket(&local))
-            .and_then(|listener| sys::drop_privileges(release::QSI_USER).map(|()| listener));
+            .and_then(|listener| sys::drop_privileges(release::QSI_USER).map(|()| listener))
+            .and_then(|listener| reach().map(|()| listener));
         match prepared {
             Ok(listener) => qsiserver::serve::local::without(&listener, own, problem),
             Err(e) => {
@@ -64,6 +66,7 @@ fn main() {
     let own = PathBuf::from(release::DATA_DIR).join("qsi");
     let local = PathBuf::from(release::RUN_DIR).join(qsilocal::SOCKET_FILE);
     let prepared = sys::own_directory(&own, release::QSI_USER)
+        .and_then(|()| sys::dumps_directory(&dumps(), release::QSI_USER))
         .and_then(|()| sys::local_socket(&local))
         .and_then(|listener| sys::drop_privileges(release::QSI_USER).map(|()| listener));
     let listener = match prepared {
@@ -78,7 +81,7 @@ fn main() {
             state,
             log: appliance.log_dir(),
             control: appliance.control_socket(),
-            dumps: std::path::Path::new(release::DATA_DIR).join(hostdump::store::DIR),
+            dumps: dumps(),
         },
         own,
         local,
@@ -93,6 +96,11 @@ fn main() {
         limits: qsisess::Limits::default(),
         pairing_secs: pairing_secs(),
     };
+    // Its reach, while it is one thread: what follows starts threads.
+    if let Err(e) = reach() {
+        eprintln!("the QSI server did not start: {e}");
+        std::process::exit(1);
+    }
     // At the host's shutdown each session says goodbye before the end.
     let term = sys::on_term(|| {
         qsiserver::serve::STOPPING.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -112,6 +120,18 @@ fn main() {
     qsiserver::serve::run(&server, listener)
 }
 
+/// The host's dumps.
+#[cfg(target_os = "linux")]
+fn dumps() -> std::path::PathBuf {
+    std::path::Path::new(release::DATA_DIR).join(hostdump::store::DIR)
+}
+
+/// Its Landlock domain (`release::reach::qsid`), as its own user.
+#[cfg(target_os = "linux")]
+fn reach() -> std::io::Result<()> {
+    release::reach::enter(&release::reach::qsid())
+}
+
 /// How long a pairing password lasts: QSI's 15 minutes; in a test
 /// image, what `/run/qsvshook.pairing-secs` says when it is there.
 #[cfg(target_os = "linux")]
@@ -129,4 +149,19 @@ fn pairing_secs() -> u64 {
 #[cfg(not(target_os = "linux"))]
 fn main() {
     eprintln!("qsvsqsid is a service of a QS/VS host and runs on Linux only");
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    /// Its reach names the dumps' folder where they are.
+    #[test]
+    fn its_reach_names_the_dumps() {
+        let dumps = super::dumps().display().to_string();
+        assert!(
+            release::reach::qsid()
+                .paths
+                .iter()
+                .any(|(p, _)| *p == dumps)
+        );
+    }
 }

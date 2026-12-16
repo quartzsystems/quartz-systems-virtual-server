@@ -169,6 +169,9 @@ pub const fn appliance(post: fn(&Event<'_>), note: fn(&str, &str)) -> Appliance 
     }
 }
 
+#[cfg(target_os = "linux")]
+pub mod reach;
+
 /// The keys of the facts PID 1 keeps, as the control socket's status
 /// names them.
 pub mod fact {

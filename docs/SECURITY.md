@@ -121,6 +121,33 @@ everything it starts hold its set and no more
 | `updd` | root | `SYS_ADMIN`, `SYS_RAWIO`, `CHOWN` | the slot that does not run, on every load-source disk; staged images |
 | `qsid` (QSI server) | root to read its identity and own its directory, then 22990 | at start `SETUID`, `SETGID`, `SETPCAP` (its drop), `CHOWN`, `FOWNER`, `DAC_OVERRIDE` (its directory); none after | its pins and its event log |
 
+### Their reach
+
+Beside its capabilities, a service is held to what it reaches of the
+file systems and of TCP by Landlock (`base/confine/src/landlock.rs`,
+ABI 6 or later). Each service's rules are QS/VS's
+(`lic/release/src/reach.rs`); it enters them itself once its socket is
+bound and its devices open, while it is still one thread, and what it
+starts after is held too. A service whose domain cannot be made does
+not start. The domain also keeps it from signalling, or reaching an
+abstract socket of, any process outside it. A socket is reached by
+its path without a right of Landlock's, and UDP and netlink are not
+Landlock's: the services' sockets and DHCP, DNS and NTP are as before.
+
+| Service | Landlock | What it may reach, or why it has none |
+|---|---|---|
+| `logd` | yes | `/data/log`, written; `/dev/kmsg` and its socket are open before |
+| `probd` | yes | `/data/problems`, written; `/data/log`, read |
+| `netd` | yes | `/data/state`, `/etc` (`resolv.conf`), `/proc/sys/net`, written; `/proc`, `/sys`, read; `/dev/rtc0`, its control calls; TCP connect to 53 only (DNS over TCP), no bind |
+| `vswitchd` | yes | `/data/state`, `/run/vswitchd`, `/proc/sys/net`, written; `/proc`, `/sys`, read; `/dev/net/tun`, its control calls; no TCP |
+| `qsid` | yes, as 22990 | `/data/qsi` and `/data/dumps/host` (made at its start, as PID 1 makes it), written; `/data`, read; TCP bind to 2300 only, connect nowhere |
+| `qsvsinit` (PID 1) | no | it mounts, and every service is its child: a domain would hold them all |
+| `stgd` | no | its reach is every block device read and written with their control calls, `/sys/firmware/efi/efivars` and `/run`: a domain would narrow nothing its capabilities do not |
+| `poold` | no | it mounts and moves the pools' file systems and a removable volume, which a domain forbids |
+| `partd` | no | each `qsvmm` it starts makes namespaces, an empty root and a `chroot` of its own, which a domain inherited forbids; it also ends VMMs it took up from an earlier `partd`, which signal scoping would refuse. Each VMM has its own confinement (above) |
+| `tools` | no | it mounts the removable volume itself (`base/panels`'s `Direct` mounter) |
+| `updd` | no | it writes the ESPs of every load-source disk through `/dev` and reads a file a client names, on the volume Service Tools mounted |
+
 ## The host
 
 ### Kernel
@@ -140,6 +167,7 @@ the configuration's.
 | `RANDOMIZE_KSTACK_OFFSET_DEFAULT`, `ZERO_CALL_USED_REGS` | the stack's place random on each call; registers zeroed on return |
 | `PANIC_ON_OOPS`, `PSTORE`, `EFI_VARS_PSTORE` | an oops is a panic, a panic restarts the host, and its last messages are kept in the firmware's variables (below) |
 | `SECURITY_YAMA` | ptrace only of a process's own descendants |
+| `SECURITY_LANDLOCK`, `LSM="landlock,yama"` | a service's reach of files and ports narrowed (below); a service whose domain cannot be made does not start |
 | `STRICT_KERNEL_RWX`, `STACKPROTECTOR_STRONG`, `VMAP_STACK`, `RANDOMIZE_BASE`, `RANDOMIZE_MEMORY`, `CPU_MITIGATIONS` | the baseline's, held |
 | `MODULES` off | no module exists and none can be loaded |
 | `KEXEC`, `CRASH_DUMP`, `HIBERNATION` off | no other kernel loaded, no image of this one written |

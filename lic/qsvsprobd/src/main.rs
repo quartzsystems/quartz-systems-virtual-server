@@ -35,6 +35,7 @@ fn main() {
         history: appliance.log_dir().join(logd::files::HISTORY),
         data: PathBuf::from(release::DATA_DIR),
         share: release::share_with_server,
+        reach: || release::reach::enter(&release::reach::probd()),
     };
     // It returns only when it could not start.
     let e = problem::serve::run(host);

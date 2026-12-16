@@ -142,8 +142,14 @@ impl Server {
 
 /// Run the log service of `appliance`. Says it is ready once its
 /// socket is bound, ends when it is told to (`SIGTERM`) with
-/// everything written, and returns only when it cannot start.
-pub fn run(appliance: &Appliance, limits: Limits) -> io::Result<Infallible> {
+/// everything written, and returns only when it cannot start. `reach`
+/// is the product's confinement of it, entered once its socket is bound
+/// and its files open (`confine::landlock`).
+pub fn run(
+    appliance: &Appliance,
+    limits: Limits,
+    reach: fn() -> io::Result<()>,
+) -> io::Result<Infallible> {
     let mut server = Server::open(
         &appliance.log_socket(),
         &appliance.log_dir(),
@@ -152,6 +158,7 @@ pub fn run(appliance: &Appliance, limits: Limits) -> io::Result<Infallible> {
         Some(Path::new(KMSG)),
     )?;
     server.term = Some(Signals::take(&[TERM])?);
+    reach()?;
     supervise::ready::signal()?;
     loop {
         if server.turn(SYNC_EVERY) {

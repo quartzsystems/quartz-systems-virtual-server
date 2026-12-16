@@ -66,6 +66,7 @@ fn main() {
         management,
         adapters,
         running,
+        reach: || release::reach::enter(&release::reach::vswitchd()),
     };
     // It returns only when it could not start.
     let e = run(host);

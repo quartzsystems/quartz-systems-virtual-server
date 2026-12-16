@@ -290,10 +290,13 @@ fn manage(
 /// Run the network service of `appliance`. Says it is ready once its
 /// socket is bound; an address may come later, or never. `reserved`
 /// says the hardware addresses of the links the appliance keeps for
-/// other use: none of them is taken for management.
+/// other use: none of them is taken for management. `reach` is the
+/// product's confinement of it, entered once its socket is bound, while
+/// it is one thread (`confine::landlock`).
 pub fn run(
     appliance: &'static Appliance,
     reserved: fn() -> Vec<[u8; 6]>,
+    reach: fn() -> io::Result<()>,
 ) -> io::Result<Infallible> {
     let (network, host) = load(appliance).unwrap_or_else(|e| {
         eprintln!("the configuration is not used, the defaults are: {e}");
@@ -304,6 +307,7 @@ pub fn run(
     let socket = appliance.net_socket();
     let _ = std::fs::remove_file(&socket);
     let listener = UnixListener::bind(&socket)?;
+    reach()?;
     let for_socket = tx.clone();
     std::thread::spawn(move || serve_socket(&listener, &for_socket));
     let for_links = tx.clone();

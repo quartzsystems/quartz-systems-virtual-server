@@ -30,6 +30,14 @@ pub fn own_directory(dir: &Path, user: u32) -> io::Result<()> {
     Ok(())
 }
 
+/// The host's dumps, root's and the server's group's, as PID 1 makes
+/// it: made now so that its reach can name it.
+pub fn dumps_directory(dir: &Path, group: u32) -> io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    std::os::unix::fs::chown(dir, Some(0), Some(group))?;
+    std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o770))
+}
+
 /// The local socket, root's alone: the server keeps it open after the
 /// drop, and Service Tools, which is root, connects.
 pub fn local_socket(path: &Path) -> io::Result<UnixListener> {
