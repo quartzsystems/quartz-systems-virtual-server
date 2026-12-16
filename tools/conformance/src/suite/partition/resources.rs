@@ -12,6 +12,7 @@
 //! ran on, what each processor runs now, the huge pages a mapping is
 //! made of.
 
+use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -610,6 +611,45 @@ fn running_now(guest: &mut Session) -> Result<Vec<(u32, u32)>, String> {
         .collect())
 }
 
+/// The looks at once kept for a failure's evidence.
+const LOOKS_KEPT: usize = 20;
+
+/// One look that saw both partitions on the core's two threads: each
+/// thread with its partition, its scheduler entry (its core cookie
+/// among it) and its state, then the scheduler's own account.
+fn at_once(
+    guest: &mut Session,
+    siblings: &[u32],
+    now: &[(u32, u32)],
+    vcpus: &[Vec<u32>],
+    began: Instant,
+) -> String {
+    let mut out = format!("at {:.3} s:\n", began.elapsed().as_secs_f64());
+    let Ok(channel) = channel(guest) else {
+        return out + "the channel did not answer\n";
+    };
+    for cpu in siblings {
+        let Some((_, tid)) = now.iter().find(|(c, _)| c == cpu) else {
+            continue;
+        };
+        let partition = vcpus.iter().position(|t| t.contains(tid));
+        let _ = writeln!(
+            out,
+            "processor {cpu}: thread {tid} of partition {partition:?}"
+        );
+        for file in ["stat", "sched"] {
+            let text = channel
+                .text(&format!("/proc/{tid}/{file}"))
+                .unwrap_or_else(|e| format!("{e}\n"));
+            let _ = writeln!(out, "  /proc/{tid}/{file}:\n{text}");
+        }
+    }
+    let debug = channel
+        .text("/sys/kernel/debug/sched/debug")
+        .unwrap_or_else(|e| format!("{e}\n"));
+    out + "the scheduler:\n" + &debug
+}
+
 /// Core scheduling: two shared partitions never run on the two
 /// threads of one core at the same time, sampled over a loaded run.
 #[allow(clippy::too_many_lines)] // one suite, told in order
@@ -663,6 +703,9 @@ pub fn core_scheduling(run: &Run<'_>) -> Result<String, String> {
     // Sampled while both spin: what the core's two threads run.
     let whose = |pid: u32| vcpus.iter().position(|tids| tids.contains(&pid));
     let (mut samples, mut each, mut together) = (0u32, [0u32; 2], 0u32);
+    // Each look that saw both at once, as the scheduler had it then:
+    // kept for the evidence when the suite fails.
+    let mut seen_together: Vec<String> = Vec::new();
     let began = Instant::now();
     let before: Vec<(u64, f64, u64)> = groups
         .iter()
@@ -693,6 +736,9 @@ pub fn core_scheduling(run: &Run<'_>) -> Result<String, String> {
                     == now.iter().find(|(c, _)| c == cpu).map(|(_, p)| *p)
             });
             together += u32::from(still);
+            if still && seen_together.len() < LOOKS_KEPT {
+                seen_together.push(at_once(&mut guest, &siblings, &now, &vcpus, began));
+            }
         }
     }
     let after: Vec<(u64, f64, u64)> = groups
@@ -708,6 +754,9 @@ pub fn core_scheduling(run: &Run<'_>) -> Result<String, String> {
     // host to run them): a few looks in a hundred may catch it. Without
     // core scheduling it is about half of them, and the time below.
     if together * 100 >= samples || each[0] == 0 || each[1] == 0 {
+        let dir = crate::suite::evidence::dir(run.work, run.name);
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = std::fs::write(dir.join("core-sched.txt"), seen_together.join("\n"));
         return Err(format!(
             "in {samples} looks at the core's two threads, both partitions ran at once \
              {together} time(s); each was seen running {each:?} times"

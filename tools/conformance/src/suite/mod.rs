@@ -11,6 +11,7 @@
 //! ([`partition`]) start a partition on the test image.
 
 pub mod base;
+pub mod evidence;
 pub mod install;
 pub mod limits;
 pub mod needs;
@@ -334,6 +335,8 @@ impl Suite {
     fn base_suite(&self, name: &'static str, suite: base::SuiteFn) -> Result<Report, HarnessError> {
         let disk = image(self.images.test_disk.as_ref(), "test disk image")?;
         self.log.borrow_mut().clear();
+        let evidence = evidence::dir(&self.work, name);
+        let _ = std::fs::remove_dir_all(&evidence);
         let started = Instant::now();
         let run = base::Run {
             name,
@@ -347,17 +350,24 @@ impl Suite {
             log: &self.log,
         };
         match suite(&run) {
-            Ok(detail) => Ok(Report {
-                name,
-                elapsed: started.elapsed(),
-                detail,
-                warning: None,
-            }),
-            Err(reason) => Err(HarnessError::Failed {
-                step: name,
-                reason,
-                log: self.log.take(),
-            }),
+            Ok(detail) => {
+                let _ = std::fs::remove_dir_all(&evidence);
+                Ok(Report {
+                    name,
+                    elapsed: started.elapsed(),
+                    detail,
+                    warning: None,
+                })
+            }
+            Err(reason) => {
+                let _ = std::fs::create_dir_all(&evidence);
+                let _ = std::fs::write(evidence.join("runner.txt"), evidence::runner());
+                Err(HarnessError::Failed {
+                    step: name,
+                    reason: format!("{reason} (evidence in {})", evidence.display()),
+                    log: self.log.take(),
+                })
+            }
         }
     }
 

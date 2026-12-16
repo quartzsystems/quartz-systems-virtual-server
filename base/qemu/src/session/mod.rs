@@ -31,6 +31,8 @@ pub struct Session {
     keys: Option<ChildStdin>,
     /// The serial port as a terminal shows it.
     grid: Grid,
+    /// The last wait that ran out its deadline, when one did.
+    missed: Option<String>,
 }
 
 impl Session {
@@ -66,6 +68,7 @@ impl Session {
             monitor: launch.monitor.clone(),
             keys,
             grid: Grid::default(),
+            missed: None,
         })
     }
 
@@ -110,16 +113,30 @@ impl Session {
                 Ok(chunk) => self.take(&chunk),
                 Err(_) if found(&self.grid) => return Ok(self.grid.text()),
                 Err(RecvTimeoutError::Timeout) => {
-                    return Err(format!(
+                    let why = format!(
                         "{what} did not appear in time; the terminal shows:\n{}",
                         self.grid.text()
-                    ));
+                    );
+                    return Err(self.miss(why));
                 }
                 Err(RecvTimeoutError::Disconnected) => {
                     return Err(format!("QEMU ended before {what} appeared"));
                 }
             }
         }
+    }
+
+    /// The last wait that ran out its deadline, if one did: a harness
+    /// takes its evidence before the guest goes.
+    #[must_use]
+    pub fn missed(&self) -> Option<&str> {
+        self.missed.as_deref()
+    }
+
+    /// A wait ran out: kept, and said.
+    fn miss(&mut self, why: String) -> String {
+        self.missed = Some(why.clone());
+        why
     }
 
     /// Time since launch.
@@ -143,12 +160,12 @@ impl Session {
             }
             let left = deadline.saturating_duration_since(Instant::now());
             if left.is_zero() {
-                return Err(format!("`{}` did not appear in time", wanted()));
+                return Err(self.miss(format!("`{}` did not appear in time", wanted())));
             }
             match self.rx.recv_timeout(left) {
                 Ok(chunk) => self.take(&chunk),
                 Err(RecvTimeoutError::Timeout) => {
-                    return Err(format!("`{}` did not appear in time", wanted()));
+                    return Err(self.miss(format!("`{}` did not appear in time", wanted())));
                 }
                 Err(RecvTimeoutError::Disconnected) => {
                     return Err(format!("QEMU ended before `{}` appeared", wanted()));
@@ -191,12 +208,12 @@ impl Session {
             let left = deadline.saturating_duration_since(Instant::now());
             let gone = || format!("`{prefix}{needle}`");
             if left.is_zero() {
-                return Err(format!("{} did not appear in time", gone()));
+                return Err(self.miss(format!("{} did not appear in time", gone())));
             }
             match self.rx.recv_timeout(left) {
                 Ok(chunk) => self.take(&chunk),
                 Err(RecvTimeoutError::Timeout) => {
-                    return Err(format!("{} did not appear in time", gone()));
+                    return Err(self.miss(format!("{} did not appear in time", gone())));
                 }
                 Err(RecvTimeoutError::Disconnected) => {
                     return Err(format!("QEMU ended before {} appeared", gone()));
@@ -230,7 +247,7 @@ impl Session {
             match self.rx.recv_timeout(left) {
                 Ok(chunk) => self.take(&chunk),
                 Err(RecvTimeoutError::Timeout) => {
-                    return Err(format!("{what} did not appear in time"));
+                    return Err(self.miss(format!("{what} did not appear in time")));
                 }
                 Err(RecvTimeoutError::Disconnected) => {
                     return Err(format!("QEMU ended before {what} appeared"));

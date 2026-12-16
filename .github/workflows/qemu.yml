@@ -259,5 +259,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: logs-${{ matrix.shard }}
-          path: target/suite-logs/
+          # A failed suite's evidence beside the logs (host dump, the
+          # partitions' serial logs and codes, the last codes, the
+          # runner's processor and load): target/conformance/evidence.
+          path: |
+            target/suite-logs/
+            target/conformance/evidence/
           if-no-files-found: ignore

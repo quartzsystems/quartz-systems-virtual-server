@@ -77,10 +77,13 @@ pub struct Run<'a> {
     pub log: &'a RefCell<String>,
 }
 
-/// A running guest. When it goes, its serial log joins the suite's.
+/// A running guest. When it goes, its serial log joins the suite's,
+/// and after a wait of its ran out, its evidence is taken first
+/// (`suite::evidence`).
 pub struct Guest<'a> {
     session: Session,
     log: &'a RefCell<String>,
+    evidence: PathBuf,
 }
 
 impl Deref for Guest<'_> {
@@ -99,6 +102,15 @@ impl DerefMut for Guest<'_> {
 
 impl Drop for Guest<'_> {
     fn drop(&mut self) {
+        if let Some(missed) = self.session.missed().map(str::to_string)
+            && self.session.hook().is_some()
+        {
+            let dir = (1..100)
+                .map(|n| self.evidence.join(format!("guest-{n}")))
+                .find(|d| !d.exists())
+                .unwrap_or_else(|| self.evidence.clone());
+            crate::suite::evidence::take(&mut self.session, &dir, &missed);
+        }
         self.session.kill();
         let mut log = self.log.borrow_mut();
         log.push_str(&self.session.log);
@@ -137,6 +149,7 @@ impl<'a> Run<'a> {
         Ok(Guest {
             session,
             log: self.log,
+            evidence: crate::suite::evidence::dir(self.work, self.name),
         })
     }
 

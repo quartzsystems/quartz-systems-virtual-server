@@ -259,7 +259,59 @@ pub fn detail_of(rest: &str) -> &str {
 pub fn expect_guest(guest: &mut Session, text: &str, deadline: Instant) -> Result<(), String> {
     // The guest's daemons and its kernel share its serial port: a line
     // may begin with another's text.
-    guest.expect_on_line(&guest_line(""), text, deadline)
+    guest.expect_on_line(&guest_line(""), text, deadline)?;
+    // An IPL or a power down done: how long each milestone took, for
+    // the run's log beside the times of one that stalls.
+    if text == qs400::IPL_COMPLETE || text == "SRC D1001090" {
+        for line in milestones(guest) {
+            eprintln!("milestones: {line}");
+        }
+    }
+    Ok(())
+}
+
+/// The codes a QS/400 IPL is timed by: where one that stalls has stopped,
+/// then its end and a power down's.
+pub const MILESTONES: [&str; 5] = ["C6001011", "C6001012", "C6001050", "C6001090", "D1001090"];
+
+/// Each partition's last activation, timed to each milestone it reached
+/// after it, from the partition manager's history: `NAME (partition
+/// N): C6001011 +12 s, ...`.
+pub fn milestones(guest: &mut Session) -> Vec<String> {
+    let Ok(mut partd) = manager::partd(guest) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for p in partd.list().unwrap_or_default() {
+        let Ok(Ok(posted)) = partd.history(p.id) else {
+            continue;
+        };
+        let Some(from) = posted
+            .iter()
+            .rposition(|c| c.code == refcode::PARTITION_ACTIVATING.code)
+        else {
+            continue;
+        };
+        let start = posted[from].time;
+        let marks: Vec<String> = MILESTONES
+            .iter()
+            .filter_map(|m| {
+                posted[from..]
+                    .iter()
+                    .find(|c| c.code == *m)
+                    .map(|c| format!("{m} +{} s", c.time.saturating_sub(start)))
+            })
+            .collect();
+        if !marks.is_empty() {
+            out.push(format!(
+                "{} (partition {}): {}",
+                p.name,
+                p.id,
+                marks.join(", ")
+            ));
+        }
+    }
+    out
 }
 
 /// The codes of an activation, in order, to "Partition started".

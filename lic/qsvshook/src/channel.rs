@@ -820,6 +820,15 @@ fn answer(line: &str) -> Vec<String> {
         command::CONSOLE => crate::partition::console::console(rest),
         command::DUMP_READ => crate::partition::console::dump_read(rest),
         command::PAIRING => pairing(),
+        command::HOST_DUMP => match control().take_dump("the harness".into()) {
+            Ok(Ok(name)) => vec![format!(
+                "{} {}/dumps/host/{name}",
+                word::OK,
+                release::DATA_DIR
+            )],
+            Ok(Err(why)) => error(why),
+            Err(e) => error(e),
+        },
         command::COPY => copy(rest),
         command::POWER_OFF => done(control().power_off()),
         command::RESTART => done(control().restart()),

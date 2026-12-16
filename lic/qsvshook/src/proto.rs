@@ -136,6 +136,10 @@ pub mod command {
     /// `line address <address:port>` each, then `ok`. Written to the
     /// channel alone, never to a log.
     pub const PAIRING: &str = "pairing";
+    /// `hostdump`: a host dump asked of PID 1, as Service Tools asks
+    /// one: `ok <path>` of the file it will be once taken (a harness
+    /// keeps it beside a failed suite).
+    pub const HOST_DUMP: &str = "hostdump";
 }
 
 /// The first words of an answer's lines.
