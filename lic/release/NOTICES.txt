@@ -11,7 +11,7 @@ It contains the work of others, listed here with their licenses:
 3. The Rust standard library (core, alloc, std and their dependencies),
    under MIT OR Apache-2.0, taken under MIT; LLVM's libunwind and
    compiler-rt builtins, under Apache-2.0 WITH LLVM-exception.
-4. The 284 Rust crates below, each under the license named. The
+4. The 280 Rust crates below, each under the license named. The
    crates of QS/400 (Quartz Systems, MIT) are among them: QS/VS takes
    its build pipeline and disk formats from QS/400 as libraries.
 
@@ -166,9 +166,6 @@ crypto-common 0.2.2
 ctutils 0.4.8
     Apache-2.0 OR MIT
     taken under: MIT
-curve25519-dalek 4.1.3
-    BSD-3-Clause
-    taken under: BSD-3-Clause
 curve25519-dalek 5.1.0
     BSD-3-Clause
     taken under: BSD-3-Clause
@@ -213,9 +210,6 @@ errno 0.3.14
     taken under: MIT
 fatfs 0.3.6
     MIT
-    taken under: MIT
-fiat-crypto 0.2.9
-    MIT OR Apache-2.0 OR BSD-1-Clause
     taken under: MIT
 fiat-crypto 0.3.0
     MIT OR Apache-2.0 OR BSD-1-Clause
@@ -274,10 +268,7 @@ heck 0.5.0
 hex 0.4.3
     MIT OR Apache-2.0
     taken under: MIT
-hkdf 0.12.4
-    MIT OR Apache-2.0
-    taken under: MIT
-hmac 0.12.1
+hkdf 0.13.0
     MIT OR Apache-2.0
     taken under: MIT
 hmac 0.13.0
@@ -556,9 +547,6 @@ serde_spanned 1.1.2
 sha1 0.11.0
     MIT OR Apache-2.0
     taken under: MIT
-sha2 0.10.9
-    MIT OR Apache-2.0
-    taken under: MIT
 sha2 0.11.0
     MIT OR Apache-2.0
     taken under: MIT
@@ -589,7 +577,7 @@ smallvec 1.16.3
 socket2 0.6.5
     MIT OR Apache-2.0
     taken under: MIT
-spake2 0.4.0
+spake2 0.5.0-pre.0
     MIT OR Apache-2.0
     taken under: MIT
 spki 0.8.1
@@ -2776,74 +2764,6 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- curve25519-dalek 4.1.3 (LICENSE) ----
-
-Copyright (c) 2016-2021 isis agora lovecruft. All rights reserved.
-Copyright (c) 2016-2021 Henry de Valence. All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are
-met:
-
-1. Redistributions of source code must retain the above copyright
-notice, this list of conditions and the following disclaimer.
-
-2. Redistributions in binary form must reproduce the above copyright
-notice, this list of conditions and the following disclaimer in the
-documentation and/or other materials provided with the distribution.
-
-3. Neither the name of the copyright holder nor the names of its
-contributors may be used to endorse or promote products derived from
-this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
-IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
-TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
-PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
-HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
-TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
-PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
-LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
-NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-========================================================================
-
-Portions of curve25519-dalek were originally derived from Adam Langley's
-Go ed25519 implementation, found at <https://github.com/agl/ed25519/>,
-under the following licence:
-
-========================================================================
-
-Copyright (c) 2012 The Go Authors. All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are
-met:
-
-   * Redistributions of source code must retain the above copyright
-notice, this list of conditions and the following disclaimer.
-   * Redistributions in binary form must reproduce the above
-copyright notice, this list of conditions and the following disclaimer
-in the documentation and/or other materials provided with the
-distribution.
-   * Neither the name of Google Inc. nor the names of its
-contributors may be used to endorse or promote products derived from
-this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
-IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
-TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
-PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER
-OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
-EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
-PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
-PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
-LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
-NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
 ---- curve25519-dalek 5.1.0 (LICENSE) ----
 
 Copyright (c) 2016-2021 isis agora lovecruft. All rights reserved.
@@ -2906,7 +2826,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- digest 0.10.7 (LICENSE-MIT), hmac 0.12.1 (LICENSE-MIT), hmac 0.13.0 (LICENSE-MIT) ----
+---- digest 0.10.7 (LICENSE-MIT), hmac 0.13.0 (LICENSE-MIT) ----
 
 Copyright (c) 2017 Artyom Pavlov
 
@@ -3100,7 +3020,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
----- fiat-crypto 0.2.9 (COPYRIGHT), fiat-crypto 0.3.0 (COPYRIGHT) ----
+---- fiat-crypto 0.3.0 (COPYRIGHT) ----
 
 SPDX-License-Identifier: MIT OR Apache-2.0 OR BSD-1-Clause
 
@@ -3110,7 +3030,7 @@ Fiat Cryptography is licensed under the MIT License <LICENSE-MIT> or
 the BSD 1-Clause License <LICENSE-BSD-1> or
 <https://spdx.org/licenses/BSD-1-Clause.html>, at your option.
 
----- fiat-crypto 0.2.9 (LICENSE-MIT), fiat-crypto 0.3.0 (LICENSE-MIT) ----
+---- fiat-crypto 0.3.0 (LICENSE-MIT) ----
 
 The MIT License (MIT)
 
@@ -3405,7 +3325,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
----- hkdf 0.12.4 (LICENSE-MIT) ----
+---- hkdf 0.13.0 (LICENSE-MIT) ----
 
 Copyright (c) 2015-2018 Vlad Filippov
 Copyright (c) 2018-2021 RustCrypto Developers
@@ -4868,36 +4788,6 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- sha2 0.10.9 (LICENSE-MIT) ----
-
-Copyright (c) 2006-2009 Graydon Hoare
-Copyright (c) 2009-2013 Mozilla Foundation
-Copyright (c) 2016 Artyom Pavlov
-
-Permission is hereby granted, free of charge, to any
-person obtaining a copy of this software and associated
-documentation files (the "Software"), to deal in the
-Software without restriction, including without
-limitation the rights to use, copy, modify, merge,
-publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software
-is furnished to do so, subject to the following
-conditions:
-
-The above copyright notice and this permission notice
-shall be included in all copies or substantial portions
-of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
-ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
-TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
-PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
-SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
-IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
-DEALINGS IN THE SOFTWARE.
-
 ---- sharded-slab 0.1.7 (LICENSE) ----
 
 Copyright (c) 2019 Eliza Weisman
@@ -5046,7 +4936,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
----- spake2 0.4.0 (LICENSE-MIT) ----
+---- spake2 0.5.0-pre.0 (LICENSE-MIT) ----
 
 MIT License
 

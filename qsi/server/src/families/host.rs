@@ -194,6 +194,10 @@ pub(super) fn answer(s: &mut Services, r: &Request, user: &str) -> Answered {
                 .map(super::convert::device)
                 .collect(),
         ),
+        // Device release (bit 29): not in this host's hello.
+        Request::Releasable(_) | Request::Release(_) | Request::TakeBack(_) => {
+            return Err(vec![super::base::not_agreed()]);
+        }
         Request::PowerOn(_) => Reply::PowerOn(power_on(&reached(PARTD, s.partd.settings())?)),
         Request::SetPowerOn(p) => {
             let power_off = match p.power_off {

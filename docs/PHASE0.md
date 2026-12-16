@@ -9,10 +9,14 @@ Every QS/400 crate is a git dependency on
 `https://github.com/quartzsystems/quartz-systems-400` at one commit:
 
 ```
-de8e467f066f30acd38b00a753dac97374e767f7
+523c7f6e41e89f1f4adaa231c8cc696301e17e9b
 ```
 
-It is QS/400's `main` of 2026-11-23, with base's `Resources`
+It is QS/400's `main` of 2026-12-16, after `9a8053ab`, with QSI's
+device release (bit 29, `caps::DEVICE_RELEASE`), `qsitrust` on spake2
+0.5 and curve25519-dalek 5, and `buildkit`'s extra environment for the
+userland's build (`docs/PHASE11.md`, the pin of 2026-12-16). Before it
+the pin was `de8e467f`, QS/400's `main` of 2026-11-23, with base's `Resources`
 (QSI bit 28, a standalone system's processors, memory and jobs for
 QS/MC), which QS/VS refuses as it does the fix level
 (`docs/PHASE11.md`, the pin at QS/400's V1R2M0). Before it the pin was
