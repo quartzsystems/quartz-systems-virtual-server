@@ -64,6 +64,27 @@ shows Service Tools as text, so a harness reads the password there.
 Two consoles at most are pinned; a QSI session closes after 45 s with
 nothing heard (`qsisess`), so a harness that waits long keeps it busy.
 
+A harness that does not read the console asks the test hooks' channel
+instead: `pairing` (`qsvshook::proto::command::PAIRING`) starts a
+password at the QSI server's local socket, as option 4 does, and
+answers it with what a console pins of the host:
+
+```
+> pairing
+< line password ABCD-EFGH-JKMN-PQRS
+< line until 1797000000
+< line attempts 5
+< line fingerprint 3f0c...e1
+< line address 10.0.2.15:2300
+< ok
+< .
+```
+
+The password goes to the channel alone and to no log. A test image
+only: a release image has no hooks. `qsi-pairing` pairs a second console
+with it and holds the fingerprint to the one pairing gives.
+`conformance::qemu::channel::Channel::pairing` is QS/VS's client of it.
+
 ## What the build machine must nest
 
 The host is a KVM guest, and its partitions are KVM guests in it: the
@@ -76,6 +97,109 @@ host, the partition), which works but runs slowly under load: give the
 host the 5 GiB it asks and run one such host at a time
 (`flock /tmp/qsvs-fu-qemu.lock`, which QS/VS's and QS/MC's suites share).
 `QSVS_BOOT_TIMEOUT` raises the boot's limit on a loaded machine.
+
+## For QS/MC's joint gate
+
+What QS/MC's harness needs beside the above, each at the commit it pins.
+
+### A test image signed with release-style keys, and its ISO
+
+A test image with a release key of its own, not the build's development
+key (an image signed with a development key says so on its status
+screen):
+
+```
+cargo run -p build -- keys "$KEYS/ci"           # once; and k2 for rotation
+export QSVS_SIGNING_KEY=$KEYS/ci/qsvs-release.ed25519
+QSVS_TRUSTED_KEYS=$KEYS/k2/qsvs-release.pub \
+  cargo run -p build -- all --test-image
+```
+
+`<target>/test-image/images/` then holds the installed disk, the
+installation ISO (`qsvs-*.iso`, its manifest signed by the same key)
+and `manifest.json`. This is what `qemu.yml`'s images job builds; its
+`images` artifact (three days) has the disk, the ISO, the keys, the
+update images below and the QS/400 guest media. `build release` alone
+makes a release image with Cody's keys (`docs/RELEASING.md`); it is no
+test image and has no hooks.
+
+### QS/400's guest image and installation ISO
+
+From a clone of QS/400 at the commit QS/VS pins (`docs/PHASE0.md`), with
+QS/VS's response file so that the ISO installs unattended:
+
+```
+QS400_TARGET_DIR=<dir> \
+QS400_INSTALL_RSP=<qsvs>/tools/conformance/qs400/pool-install.rsp \
+  cargo run -p build -- all
+```
+
+`<dir>/images/disk.path` and `iso.path` name them. As
+`QSVS_QS400_IMAGE` and `QSVS_QS400_ISO` they are what the partition,
+service and QSI suites IPL and `pool-install` installs from.
+
+### Disks for a mirrored pool, one pulled while the host runs
+
+Blank raw files given to `qemu::Launch` as further drives after the
+load-source disk (`Drive`, ids `hd1`, `hd2`, ...); a console makes a
+mirrored pool of two over QSI's storage family. One is pulled while the
+host runs with QEMU's monitor, `drive_del hd2`
+(`qemu::Session::pull_drive`): the unit is posted as failed
+(`A2007020`, whose problem names it) and the pool runs on its other unit; a
+third blank drive given as a hot spare is taken and rebuilt to, as
+`pool-pulled-mirrored` shows.
+
+### Two network ports
+
+The first NIC is the management interface on QEMU's user network
+(above). A second, `qemu::UplinkNic` at PCI place `0x18`
+(`qemu::launch::FIRST_UPLINK_PLACE`), is a switch's uplink: its far side
+is QEMU's user network or the harness's own station over QEMU's
+`dgram` backend (`qemu::wire`). The management interface is never an
+uplink (`docs/NETWORK.md`); the network suites use this pair.
+
+### Two devices in one isolation group
+
+`qemu::Launch { iommu: true, passed: vec![Passed::Pair { place,
+paths, serials }] }`: QEMU's `intel-iommu` with interrupt remapping and
+two `NVMe` functions at one place, function 0 multifunction, which the
+host's IOMMU puts in one group. Both are releasable at Service Tools
+option 10 and by a console (`docs/PHYSICALIO.md`); a release or a take
+back moves them together. `Passed::Nic` and `Passed::Nvme` are a
+group each. `pio-*` (`tools/conformance/src/suite/physio`) rigs them.
+
+### Update images: one that confirms, one that cannot
+
+Built in a target of their own, signed by the same key as the test
+image, as `qemu.yml` does:
+
+```
+QSVS_TARGET_DIR=<other> QSVS_RELEASE=V1R0M1 QSVS_FIXES=QV00001 \
+  cargo run -p build -- all --test-image
+QSVS_TARGET_DIR=<other> QSVS_RELEASE=V1R0M1 QSVS_FIXES=QV00001 \
+  cargo run -p build -- update --test-image
+```
+
+`<other>/test-image/images/qsvs-*-update-*.upd` installs and its trial
+confirms. One that cannot confirm is the same image on a host started
+with the hook `fail-trial` (an OEM string
+`qsvs.hook=fail-trial`, `qsvshook::oem_string`): its trial's services
+are taken as never ready, the trial is restarted by its deadline and
+the host comes back on the old slot, rolled back (`svc-update-rollback`;
+`short-trial` shortens the deadline from 15 minutes for a harness).
+One signed by a key the host does not trust is refused before a byte
+is written (`svc-update-refused`).
+
+### A standalone QS/400 with its `*QSI` listener
+
+QS/400's own guest image boots as a machine of its own, without a
+QS/VS host: q35 and OVMF, its disk, a NIC on QEMU's user network with a
+host port forwarded to its TCP 2300. Its server `*QSI` (`QSIDSRV`)
+starts with TCP/IP as shipped (`STRTCPSVR SERVER(*QSI)` starts it by
+hand; `TCP1A80` in the job log has its port and fingerprint), and a
+console pairs with the password `STRQSIPAIR` shows, at most two
+consoles. QS/400's `docs/QSID.md` section 12 and `docs/SERVERS.md`
+(`*QSI`) are the reference; QS/VS takes no part in it.
 
 ## What QS/VS's own suites show of it
 
