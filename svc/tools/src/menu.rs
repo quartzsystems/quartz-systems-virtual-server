@@ -142,6 +142,10 @@ impl Panel<Env, Outcome> for MainMenu {
 /// A short menu that leads to the logs or to the power confirmations.
 /// What ends with a host: its partitions (`base/panels`' power panel).
 const POWER: PowerWords = PowerWords {
+    restart: "The host will shut down in order and restart.",
+    power_off: "The host will shut down in order and power off.",
+    restarting: "The host is restarting.",
+    powering_off: "The host is powering off.",
     ends: &[
         "Its services are stopped, its disks left clean. Every partition",
         "that runs on this host ends with it.",

@@ -14,6 +14,7 @@ use crate::menu::Outcome;
 
 /// QS/VS's options and words on the load source's panel.
 pub static PRODUCT: Product<Env, Outcome> = Product {
+    machine: "host",
     options: &[
         (6, "Display disk configuration"),
         (7, "Work with storage pools"),

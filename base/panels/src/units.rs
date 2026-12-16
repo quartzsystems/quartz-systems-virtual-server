@@ -35,8 +35,8 @@ pub trait LoadSource: Named {
 }
 
 /// What the product adds: its own options after 1, 2 and 5, the help
-/// of the whole panel, what follows the count of other disks, and its
-/// main menu.
+/// of the whole panel, what follows the count of other disks, its main
+/// menu, and its word for the machine.
 pub struct Product<E: ?Sized + 'static, O: 'static> {
     /// Its options, in order.
     pub options: &'static [(u8, &'static str)],
@@ -48,6 +48,8 @@ pub struct Product<E: ?Sized + 'static, O: 'static> {
     pub others: &'static str,
     /// The main menu: where the watch of a rebuild goes back to.
     pub home: fn() -> Box<dyn Panel<E, O>>,
+    /// The machine, as its own panels name it: `host`, `console`.
+    pub machine: &'static str,
 }
 
 /// Why a disk is to be chosen.
@@ -309,7 +311,7 @@ impl<E: LoadSource + ?Sized + 'static, O: 'static> Panel<E, O> for Select<E, O> 
         });
         text.push(match purpose {
             Purpose::Protect => "the next IPL, when the disk is written from unit 1.".to_string(),
-            Purpose::Replace(_) => "while the host runs.".to_string(),
+            Purpose::Replace(_) => format!("while the {} runs.", product.machine),
         });
         Flow::Push(Box::new(Confirm::new(
             "tools-disk-confirm",
@@ -387,7 +389,10 @@ impl<E: LoadSource + ?Sized + 'static, O: 'static> Panel<E, O> for Watch<E, O> {
                 text.push(
                     "The disk is prepared. Mirrored protection starts at the next IPL:".into(),
                 );
-                text.push("restart the host from the main menu when it suits.".into());
+                text.push(format!(
+                    "restart the {} from the main menu when it suits.",
+                    self.product.machine
+                ));
                 None
             }
             "" if status.whole() => {
@@ -432,7 +437,7 @@ impl<E: LoadSource + ?Sized + 'static, O: 'static> Panel<E, O> for Watch<E, O> {
                 "the other. The display follows it; the bar is how much of the",
                 "unit is in step.",
                 "",
-                "The host runs on meanwhile and nothing waits for this display:",
+                "Everything runs on meanwhile and nothing waits for this display:",
                 "Enter goes back to the main menu and the work goes on. Option 2",
                 "of the main menu shows where it stands.",
             ],

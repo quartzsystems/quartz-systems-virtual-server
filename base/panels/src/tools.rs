@@ -819,9 +819,10 @@ impl<E: Host + ?Sized, O> Panel<E, O> for LogPanel {
     }
 }
 
-/// The host is shutting down: nothing more to do here.
+/// The machine is shutting down: nothing more to do here.
 struct Stopping {
-    restart: bool,
+    /// The product's words for it.
+    line: &'static str,
 }
 
 impl<E: Named + ?Sized, O> Panel<E, O> for Stopping {
@@ -830,15 +831,10 @@ impl<E: Named + ?Sized, O> Panel<E, O> for Stopping {
     }
 
     fn render(&self, env: &mut E) -> Screen {
-        let what = if self.restart {
-            "The host is restarting."
-        } else {
-            "The host is powering off."
-        };
         kit::page(
             "Power Off or Restart",
             &env.system(),
-            &kit::lines(&[what, "", "Its services are being stopped in order."]),
+            &kit::lines(&[self.line, "", "Its services are being stopped in order."]),
             "",
         )
     }
@@ -854,16 +850,25 @@ impl<E: Named + ?Sized, O> Panel<E, O> for Stopping {
     fn help(&self) -> Help {
         Help {
             title: "Power Off or Restart",
-            lines: &["The host is stopping. This console ends with it."],
+            lines: &["It is stopping. This session ends with it."],
         }
     }
 }
 
-/// What a power off or a restart's confirmation says of what ends with
-/// the machine: the product's words (a host's partitions end with it; a
-/// console's sessions do).
+/// What a power off or a restart says, in the product's words: its
+/// first line and what ends with the machine (a host's partitions end
+/// with it; a console's sessions do), and what it shows while it stops.
 #[derive(Clone, Copy, Debug)]
 pub struct PowerWords {
+    /// A restart's first line: `The host will shut down in order and
+    /// restart.`
+    pub restart: &'static str,
+    /// A power off's.
+    pub power_off: &'static str,
+    /// What shows while it restarts: `The host is restarting.`
+    pub restarting: &'static str,
+    /// While it powers off.
+    pub powering_off: &'static str,
     /// The lines after the first: what is stopped and what ends.
     pub ends: &'static [&'static str],
     /// The confirmation's help.
@@ -877,17 +882,19 @@ pub fn power<E: Host + ?Sized + 'static, O: 'static>(
     restart: bool,
     words: &PowerWords,
 ) -> Confirm<E, O> {
-    let (name, title, first) = if restart {
+    let (name, title, first, stopping) = if restart {
         (
             "tools-restart",
             "Confirm Restart",
-            "The host will shut down in order and restart.",
+            words.restart,
+            words.restarting,
         )
     } else {
         (
             "tools-power-off",
             "Confirm Power Off",
-            "The host will shut down in order and power off.",
+            words.power_off,
+            words.powering_off,
         )
     };
     let mut lines = kit::lines(&[first, ""]);
@@ -898,7 +905,7 @@ pub fn power<E: Host + ?Sized + 'static, O: 'static>(
         lines,
         words.help,
         move |env: &mut E| match env.power(restart) {
-            Ok(()) => Flow::Reset(Box::new(Stopping { restart })),
+            Ok(()) => Flow::Reset(Box::new(Stopping { line: stopping })),
             Err(e) => Flow::Unwind(1, Some((e, true))),
         },
     )
@@ -910,6 +917,10 @@ pub(crate) mod tests {
 
     /// A product's words of what ends with the machine.
     const TEST_WORDS: PowerWords = PowerWords {
+        restart: "The console will shut down in order and restart.",
+        power_off: "The console will shut down in order and power off.",
+        restarting: "The console is restarting.",
+        powering_off: "The console is powering off.",
         ends: &["Every session ends with it."],
         help: Help {
             title: "Confirm",
@@ -1180,13 +1191,17 @@ pub(crate) mod tests {
         let shown = r.screen(&mut env).dump();
         assert!(shown.contains("Confirm Restart"));
         // The product's words, and nothing of a host's.
+        assert!(shown.contains("The console will shut down in order and restart."));
         assert!(shown.contains("Every session ends with it."));
-        assert!(!shown.contains("partition"));
+        assert!(!shown.contains("partition") && !shown.contains("host"));
         r.enter(&[], &mut env);
         assert_eq!(env.power, None);
         r.function(10, &[], &mut env);
         assert_eq!(env.power, Some(true));
         assert_eq!(r.top(), "tools-stopping");
+        let stopping = r.screen(&mut env).dump();
+        assert!(stopping.contains("The console is restarting."));
+        assert!(!stopping.contains("host"));
         // Nothing leaves it.
         assert_eq!(r.function(3, &[], &mut env), None);
     }
