@@ -252,6 +252,7 @@ fn the_log_and_its_place_are_kept_together() {
     b.read_to(Cursor {
         offset: 400,
         seq: 7,
+        file: 12,
     });
     b.keep(&d).unwrap();
     let back = Book::open(&d);

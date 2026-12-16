@@ -423,7 +423,7 @@ impl Host for Env {
 
     fn history(&mut self) -> Vec<LogLine> {
         let zone = self.zone();
-        log(&["refcodes.ndjson"], |v| {
+        log(&["refcodes.ndjson", "refcodes.1.ndjson"], |v| {
             let code = v["code"].as_str()?;
             Some(LogLine {
                 time: stamp(zone, v),

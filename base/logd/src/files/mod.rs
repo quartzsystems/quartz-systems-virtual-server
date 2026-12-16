@@ -6,8 +6,11 @@
 //!
 //! - `system.ndjson`: every record, one JSON object a line, with
 //!   `system.1.ndjson` (the newest) and so on behind it.
-//! - `refcodes.ndjson`: every reference code posted, in order,
-//!   append-only and never rotated.
+//! - `refcodes.ndjson`: every reference code posted, in order, with
+//!   `refcodes.1.ndjson` and so on behind it: rotated by size, as the
+//!   system log is, under the product's own total ([`Limits`]). A
+//!   reader that follows it reads the rest of a file rotated under it
+//!   before the next ([`history_files`]).
 //! - `kernel/<boot id>.log`: the kernel log of each boot.
 
 pub mod kernel;
@@ -24,18 +27,24 @@ pub use sink::Sink;
 
 /// The system log's name.
 pub const SYSTEM: &str = "system";
-/// The reference code history's file.
+/// The reference code history's name.
+pub const HISTORY_NAME: &str = "refcodes";
+/// The reference code history's newest file.
 pub const HISTORY: &str = "refcodes.ndjson";
 /// The file names' ending.
 pub const EXT: &str = "ndjson";
 
-/// How much is kept.
+/// How much is kept: the product's to give.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Limits {
     /// Bytes the system log grows to before it is rotated.
     pub file_bytes: u64,
     /// Bytes all system log files together may take.
     pub total_bytes: u64,
+    /// Bytes the reference code history grows to before it is rotated.
+    pub history_file_bytes: u64,
+    /// Bytes all its files together may take.
+    pub history_total_bytes: u64,
     /// Bytes of one boot's kernel log.
     pub kernel_bytes: u64,
     /// Boots whose kernel log is kept.
@@ -47,10 +56,34 @@ impl Default for Limits {
         Self {
             file_bytes: 4 << 20,
             total_bytes: 64 << 20,
+            history_file_bytes: 4 << 20,
+            history_total_bytes: 32 << 20,
             kernel_bytes: 4 << 20,
             kernel_boots: 8,
         }
     }
+}
+
+/// The files of the log `name` in `dir` that exist, oldest first: the
+/// order their lines were written in.
+pub fn files_of(dir: &Path, name: &str) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    let mut n = 1;
+    while rotated(dir, name, n).is_file() {
+        out.push(rotated(dir, name, n));
+        n += 1;
+    }
+    out.reverse();
+    let newest = rotated(dir, name, 0);
+    if newest.is_file() {
+        out.push(newest);
+    }
+    out
+}
+
+/// The reference code history's files in `dir`, oldest first.
+pub fn history_files(dir: &Path) -> Vec<PathBuf> {
+    files_of(dir, HISTORY_NAME)
 }
 
 /// A line of the system log.
@@ -133,7 +166,12 @@ impl Logs {
         Self {
             boot: boot.to_string(),
             system: Sink::rotating(dir, SYSTEM, limits.file_bytes, limits.total_bytes),
-            history: Sink::append_only(dir.join(HISTORY)),
+            history: Sink::rotating(
+                dir,
+                HISTORY_NAME,
+                limits.history_file_bytes,
+                limits.history_total_bytes,
+            ),
             dirty: false,
             history_dirty: false,
             urgent: false,
@@ -237,6 +275,43 @@ mod tests {
             (h["code"].as_str(), h["text"].as_str(), h["boot"].as_str()),
             (Some("C0000001"), Some("Host IPL started"), Some("boot-1"))
         );
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn the_history_past_its_bound_drops_its_oldest_lines() {
+        let dir = scratch("bound");
+        let limits = Limits {
+            history_file_bytes: 2_000,
+            history_total_bytes: 8_000,
+            ..Limits::default()
+        };
+        let mut logs = Logs::open(&dir, "boot-1", limits);
+        for n in 0..1_000 {
+            logs.write(&record(n, &format!("code {n}"), Some("C0000001")));
+        }
+        logs.settle();
+        let files = history_files(&dir);
+        let total: u64 = files.iter().map(|f| fs::metadata(f).unwrap().len()).sum();
+        assert!(total <= 8_000, "{total} bytes in {files:?}");
+        assert!(files.len() > 1 && files.last() == Some(&dir.join(HISTORY)));
+        // What is kept is the newest, in order, oldest file first.
+        let kept: Vec<i64> = files
+            .iter()
+            .flat_map(|f| {
+                fs::read_to_string(f)
+                    .unwrap()
+                    .lines()
+                    .map(|l| {
+                        let v: serde_json::Value = serde_json::from_str(l).unwrap();
+                        v["text"].as_str().unwrap()[5..].parse().unwrap()
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .collect();
+        assert_eq!(kept.last(), Some(&999));
+        assert!(kept.first() > Some(&0));
+        assert!(kept.windows(2).all(|w| w[1] == w[0] + 1));
         fs::remove_dir_all(&dir).unwrap();
     }
 

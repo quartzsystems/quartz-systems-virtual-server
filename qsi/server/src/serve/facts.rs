@@ -129,11 +129,22 @@ impl Facts for HostFacts {
     }
 
     fn history(&mut self) -> Result<Vec<Posted>, Vec<Note>> {
-        let path = self.paths.log.join(logd::files::HISTORY);
-        let file = std::fs::File::open(&path).map_err(|e| unread("reference code history", &e))?;
-        Ok(history_of(
-            BufReader::new(file).lines().map_while(Result::ok),
-        ))
+        // Every file kept, oldest first; none at all is unread.
+        let files = logd::files::history_files(&self.paths.log);
+        if files.is_empty() {
+            let path = self.paths.log.join(logd::files::HISTORY);
+            let e = std::fs::File::open(&path).err().unwrap_or_else(|| {
+                std::io::Error::new(std::io::ErrorKind::NotFound, "no history file")
+            });
+            return Err(unread("reference code history", &e));
+        }
+        let mut lines = Vec::new();
+        for path in files {
+            let file =
+                std::fs::File::open(&path).map_err(|e| unread("reference code history", &e))?;
+            lines.extend(BufReader::new(file).lines().map_while(Result::ok));
+        }
+        Ok(history_of(lines.into_iter()))
     }
 
     fn host_dumps(&mut self) -> Vec<hostdump::Info> {

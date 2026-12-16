@@ -43,8 +43,13 @@ PID 1 owns the console and the order of the history. A posting is the
 console line, on the display and the serial port, and a record to the
 log service, which writes it to the system log and appends it to the
 history, `<data>/log/refcodes.ndjson`: the code, its text, the time and
-the boot ID, one JSON object a line, never rotated. Codes posted before
-the log service is up wait in PID 1 and reach the history in order.
+the boot ID, one JSON object a line. It is rotated by size as the
+system log is: `refcodes.1.ndjson` and so on behind it, 4 MiB a file
+and 32 MiB in all (some 150 000 codes), the oldest file dropped past
+that (`lic/qsvslogd`, `base/logd`'s `Limits`). The problem service
+follows it across a rotation, reading the rest of a rotated file before
+the next. Codes posted before the log service is up wait in PID 1 and
+reach the history in order.
 
 A service posts through PID 1's control socket
 (`lic/refcode/src/post/remote.rs`). PID 1 posts only codes of the table.
