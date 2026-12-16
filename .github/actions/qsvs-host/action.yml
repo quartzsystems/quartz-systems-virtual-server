@@ -58,8 +58,10 @@ runs:
         # Only Ubuntu's own sources: the runner image's others (Microsoft's
         # among them) are not needed, and one that refused (403) failed
         # the update and two of the nightly's shards (2026-12-15).
+        # ubuntu.sources is Ubuntu's, whatever mirror it names.
         for f in /etc/apt/sources.list.d/*; do
           [ -f "$f" ] || continue
+          [ "$(basename "$f")" = ubuntu.sources ] && continue
           grep -q 'ubuntu\.com/ubuntu' "$f" || { echo "apt source left out: $f"; sudo rm -f "$f"; }
         done
         sudo apt-get -o Acquire::Retries=3 update
