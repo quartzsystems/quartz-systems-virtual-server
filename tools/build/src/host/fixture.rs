@@ -36,6 +36,10 @@ const PARTS: &[&str] = &[
     "buildaid",
     "panics",
     "payload",
+    "panels",
+    "state-copy",
+    "landlock",
+    "history",
 ];
 /// The base crates it takes.
 const TAKES: &[&str] = &[
@@ -53,6 +57,7 @@ const TAKES: &[&str] = &[
     "stream",
     "logd",
     "loadsource",
+    "panels",
 ];
 
 fn git(repo: &Path, args: &[&str]) -> Result<String> {

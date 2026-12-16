@@ -7,8 +7,11 @@
 //! QEMU driver, the inventory and the network roles; and what a console
 //! takes to service itself as a host does: an update of itself, its
 //! service dump, its problem log, a confined service, a release
-//! directory with its signed index, the panic capture and the media's
-//! check. Each part prints one
+//! directory with its signed index and its own fuzzer, the panic capture
+//! and the media's check; its console's power panel in its own words, a
+//! removable volume mounted by its own helper, a set of folders kept
+//! across an update, a service's reach narrowed by Landlock and its
+//! bounded history read across each cut. Each part prints one
 //! `QSDEMO <part>: ...` line when it holds, and the run ends with an
 //! error when one does not.
 
@@ -79,7 +82,8 @@ fn qemu() -> Result<String, String> {
     if names != ["Boot0000", "BootOrder"] {
         return Err(format!("the store has {names:?}"));
     }
-    let missing = qemu::firmware::locate_vars(Path::new("/nonexistent/CODE.fd"), "QSDEMO_OVMF_VARS");
+    let missing =
+        qemu::firmware::locate_vars(Path::new("/nonexistent/CODE.fd"), "QSDEMO_OVMF_VARS");
     match missing {
         Err(e) if e.to_string().contains("QSDEMO_OVMF_VARS") => {}
         other => return Err(format!("a missing store: {other:?}")),
@@ -213,7 +217,10 @@ fn updates() -> Result<String, String> {
     let ours = key.verifying_key().to_bytes().to_vec();
     let verified = update::verify::verify(&image, &running(ours), false)
         .map_err(|e| format!("its own image: {e}"))?;
-    let other = SigningKey::from_bytes(&[4; 32]).verifying_key().to_bytes().to_vec();
+    let other = SigningKey::from_bytes(&[4; 32])
+        .verifying_key()
+        .to_bytes()
+        .to_vec();
     if update::verify::verify(&image, &running(other), false).is_ok() {
         return Err("an image signed by a key it does not trust was taken".into());
     }
@@ -229,7 +236,9 @@ fn updates() -> Result<String, String> {
     let back = step(Ipl::FellBack)?;
     let after = std::fs::read_to_string(state.join("host.toml")).unwrap_or_default();
     if (trial, back, after.as_str()) != (Done::Copied, Done::Restored, "before") {
-        return Err(format!("a trial rolled back: {trial:?}, {back:?}, state `{after}`"));
+        return Err(format!(
+            "a trial rolled back: {trial:?}, {back:?}, state `{after}`"
+        ));
     }
     step(Ipl::Trial)?;
     std::fs::write(state.join("host.toml"), "kept").map_err(|e| e.to_string())?;
@@ -386,8 +395,10 @@ const CONFINED: &[u32] = &[1, 11, 15, 60, 131, 202, 231];
 /// The child: confined to [`CONFINED`], it says so, then makes a call
 /// it was not given, which ends it.
 fn confined_child() -> ! {
-    let rules: Vec<confine::bpf::Rule> =
-        CONFINED.iter().map(|nr| confine::bpf::Rule::Any(*nr)).collect();
+    let rules: Vec<confine::bpf::Rule> = CONFINED
+        .iter()
+        .map(|nr| confine::bpf::Rule::Any(*nr))
+        .collect();
     if let Err(e) = confine::filter("child", &rules, confine::bpf::KILL_PROCESS) {
         eprintln!("not confined: {e}");
         std::process::exit(2);
@@ -438,7 +449,10 @@ fn release() -> Result<String, String> {
         sb_subject: "CN=QSDEMO",
         stream: "qsdemo",
     };
-    let mut files = vec!["QSDEMO-V1R0M0.iso".to_string(), "QSDEMO-V1R0M0-update.upd".into()];
+    let mut files = vec![
+        "QSDEMO-V1R0M0.iso".to_string(),
+        "QSDEMO-V1R0M0-update.upd".into(),
+    ];
     buildaid::release::index_and_sums(
         &out,
         &names,
@@ -452,20 +466,23 @@ fn release() -> Result<String, String> {
     )
     .map_err(|e| e.to_string())?;
     let bytes = std::fs::read(out.join("stream/index.toml")).map_err(|e| e.to_string())?;
-    let index = stream::verify(&bytes, &[key.verifying_key().to_bytes()], 0)
-        .map_err(|e| e.to_string())?;
+    let index =
+        stream::verify(&bytes, &[key.verifying_key().to_bytes()], 0).map_err(|e| e.to_string())?;
     let sums = std::fs::read_to_string(out.join("SHA256SUMS")).map_err(|e| e.to_string())?;
     let listed = buildaid::release::listed(&out).map_err(|e| e.to_string())?;
     let e = index.releases.first().ok_or("an index of no release")?;
     let _ = std::fs::remove_dir_all(&out);
     Ok(format!(
-        "{} files, stream {} with {} released {} (notes {}), {} sums signed",
+        "{} files, stream {} with {} released {} (notes {}), {} sums signed; \
+         its fuzzer {} a workspace of its own at {}",
         listed.len(),
         index.stream,
         e.release,
         e.released,
         e.notes,
-        sums.lines().count()
+        sums.lines().count(),
+        FUZZER.package,
+        FUZZER.manifest.unwrap_or_default()
     ))
 }
 
@@ -533,14 +550,298 @@ fn media() -> Result<String, String> {
     ))
 }
 
+/// QSDEMO's console in memory: what its power panel asks of it.
+#[derive(Default)]
+struct Console {
+    power: Option<bool>,
+}
+
+impl panels::Named for Console {
+    fn system(&self) -> String {
+        "DEMO".into()
+    }
+}
+
+impl panels::tools::Host for Console {
+    fn now(&self) -> i64 {
+        1_794_834_942
+    }
+    fn sign_on(&mut self, id: &str, _password: &str) -> Result<String, String> {
+        Ok(id.into())
+    }
+    fn user_ids(&mut self) -> Vec<String> {
+        vec!["OPER".into()]
+    }
+    fn add_user(&mut self, _id: &str, _password: &str) -> Result<(), String> {
+        Ok(())
+    }
+    fn set_password(&mut self, _id: &str, _password: &str) -> Result<(), String> {
+        Ok(())
+    }
+    fn remove_user(&mut self, _id: &str) -> Result<(), String> {
+        Ok(())
+    }
+    fn links(&mut self) -> Vec<panels::forms::LinkChoice> {
+        Vec::new()
+    }
+    fn settings(&mut self) -> (state::Host, state::Network) {
+        (state::Host::default(), state::Network::default())
+    }
+    fn set_name(&mut self, _name: &str) -> Result<(), String> {
+        Ok(())
+    }
+    fn apply_network(&mut self, _network: &state::Network) -> Result<(), String> {
+        Ok(())
+    }
+    fn trial(&mut self) -> (panels::tools::Trial, String) {
+        (panels::tools::Trial::Unknown, String::new())
+    }
+    fn confirm_network(&mut self) -> Result<(), String> {
+        Ok(())
+    }
+    fn set_time(&mut self, _choice: &panels::forms::TimeChoice) -> Result<(), String> {
+        Ok(())
+    }
+    fn history(&mut self) -> Vec<panels::tools::LogLine> {
+        Vec::new()
+    }
+    fn system_log(&mut self) -> Vec<panels::tools::LogLine> {
+        Vec::new()
+    }
+    fn power(&mut self, restart: bool) -> Result<(), String> {
+        self.power = Some(restart);
+        Ok(())
+    }
+}
+
+/// QSDEMO's words of a power off: a console's, not a host's.
+static POWER: panels::tools::PowerWords = panels::tools::PowerWords {
+    restart: "The console will shut down in order and restart.",
+    power_off: "The console will shut down in order and power off.",
+    restarting: "The console is restarting.",
+    powering_off: "The console is powering off.",
+    ends: &["Every management session ends with it."],
+    help: panels::Help {
+        title: "Confirm",
+        lines: &["F10 does it."],
+    },
+};
+
+/// A removable volume the fixture mounts itself: a directory.
+struct Folder {
+    root: std::path::PathBuf,
+    released: Vec<std::path::PathBuf>,
+}
+
+impl panels::volume::Mounter for Folder {
+    fn mount(&mut self, device: &str, _write: bool) -> Result<std::path::PathBuf, String> {
+        if device != "sdz1" {
+            return Err(format!("{device} is not a removable volume."));
+        }
+        Ok(self.root.clone())
+    }
+    fn release(&mut self, at: &Path) {
+        self.released.push(at.to_path_buf());
+    }
+}
+
+/// Its console's panels: the power confirmation in its own words, and a
+/// removable volume mounted by its own helper.
+fn console_panels() -> Result<String, String> {
+    let mut env = Console::default();
+    let mut r: panels::Runner<Console, ()> =
+        panels::Runner::new(Box::new(panels::tools::power(false, &POWER)));
+    let shown = r.screen(&mut env).dump();
+    if !shown.contains("power off.") || shown.contains("host") || shown.contains("partition") {
+        return Err(format!("the power confirmation shows:\n{shown}"));
+    }
+    r.function(10, &[], &mut env);
+    let stopping = r.screen(&mut env).dump();
+    if env.power != Some(false) || !stopping.contains("The console is powering off.") {
+        return Err(format!("powered {:?}; it shows:\n{stopping}", env.power));
+    }
+
+    let root = scratch("volume");
+    std::fs::write(root.join("QD00001.upd"), b"an update").map_err(|e| e.to_string())?;
+    let mut folder = Folder {
+        root: root.clone(),
+        released: Vec::new(),
+    };
+    if panels::volume::Volume::open(&mut folder, "sda1", false).is_ok() {
+        return Err("a disk not removable was mounted".into());
+    }
+    let to = root.join("copied");
+    let (files, bytes) = {
+        let volume = panels::volume::Volume::open(&mut folder, "sdz1", false)?;
+        let files = volume.files("upd");
+        let bytes = volume.copy_from("QD00001.upd", &to)?;
+        if volume.copy_to(&to, "back.upd").is_ok() {
+            return Err("a volume mounted to read was written".into());
+        }
+        (files, bytes)
+    };
+    let _ = std::fs::remove_dir_all(&root);
+    if files != ["QD00001.upd"] || folder.released != [root] {
+        return Err(format!("files {files:?}, released {:?}", folder.released));
+    }
+    Ok(format!(
+        "a power off confirmed in a console's words; a volume mounted by its own helper \
+         listed {}, copied {bytes} bytes, refused a write and was released",
+        files.join(", ")
+    ))
+}
+
+/// Its update keeps two folders as one: both put back together.
+fn kept_set() -> Result<String, String> {
+    use update::state_copy::{Done, Ipl, Kept, before};
+    const SET: &[Kept] = &[
+        update::state_copy::STATE,
+        Kept {
+            folder: "certs",
+            copy: "update/certs-copy",
+        },
+    ];
+    let data = scratch("kept");
+    for (folder, file) in [("state", "host.toml"), ("certs", "console.pem")] {
+        std::fs::create_dir_all(data.join(folder)).map_err(|e| e.to_string())?;
+        std::fs::write(data.join(folder).join(file), "before").map_err(|e| e.to_string())?;
+    }
+    let trial = before(&data, SET, Ipl::Trial).map_err(|e| e.to_string())?;
+    std::fs::write(data.join("certs/console.pem"), "during").map_err(|e| e.to_string())?;
+    std::fs::write(data.join("certs/new.pem"), "during").map_err(|e| e.to_string())?;
+    let back = before(&data, SET, Ipl::FellBack).map_err(|e| e.to_string())?;
+    let pem = std::fs::read_to_string(data.join("certs/console.pem")).unwrap_or_default();
+    let new = data.join("certs/new.pem").exists();
+    let _ = std::fs::remove_dir_all(&data);
+    if (trial, back, pem.as_str(), new) != (Done::Copied, Done::Restored, "before", false) {
+        return Err(format!(
+            "{trial:?}, {back:?}, `{pem}`, a new file left: {new}"
+        ));
+    }
+    Ok(format!(
+        "{} folders kept across a trial and put back together",
+        SET.len()
+    ))
+}
+
+/// The child: reach narrowed to one folder by Landlock, it reads there
+/// and is refused anywhere else.
+fn reaching_child(dir: &str) -> ! {
+    let rules = confine::landlock::Rules {
+        paths: vec![(dir.into(), confine::landlock::Access::Read)],
+        ..confine::landlock::Rules::default()
+    };
+    if let Err(e) = confine::landlock::restrict(&rules) {
+        eprintln!("not restricted: {e}");
+        std::process::exit(2);
+    }
+    let inside = std::fs::read(Path::new(dir).join("mine")).is_ok();
+    let outside = std::fs::read_dir("/").is_ok();
+    println!("QSDEMO inside {inside} outside {outside}");
+    std::process::exit(0);
+}
+
+/// A service's reach: the fixture again, as a child that narrows its
+/// file system to one folder.
+fn reach() -> Result<String, String> {
+    let abi = confine::landlock::abi();
+    if abi < confine::landlock::ABI_MIN {
+        return Ok(format!(
+            "Landlock ABI {abi} is below {}: not shown here",
+            confine::landlock::ABI_MIN
+        ));
+    }
+    let dir = scratch("reach");
+    std::fs::write(dir.join("mine"), b"its own").map_err(|e| e.to_string())?;
+    let me = std::env::current_exe().map_err(|e| e.to_string())?;
+    let out = std::process::Command::new(me)
+        .arg("reach")
+        .arg(&dir)
+        .output()
+        .map_err(|e| e.to_string())?;
+    let _ = std::fs::remove_dir_all(&dir);
+    let said = String::from_utf8_lossy(&out.stdout);
+    if !said.contains("QSDEMO inside true outside false") {
+        return Err(format!(
+            "the child said `{}`: {}",
+            said.trim(),
+            String::from_utf8_lossy(&out.stderr).trim()
+        ));
+    }
+    Ok(format!(
+        "Landlock ABI {abi}: a child read its folder and was refused the root"
+    ))
+}
+
+/// Its log: the reference code history bounded by its own limits, and
+/// read in order across each cut.
+fn history() -> Result<String, String> {
+    let dir = scratch("history");
+    let limits = logd::files::Limits {
+        history_file_bytes: 1_000,
+        history_total_bytes: 4_000,
+        ..logd::files::Limits::default()
+    };
+    let mut logs = logd::files::Logs::open(&dir, "boot", limits);
+    let path = dir.join(logd::files::HISTORY);
+    let mut cursor = problem::feed::Cursor::default();
+    let mut seen = Vec::new();
+    for round in 0..10 {
+        for n in 0..10 {
+            logs.write(&logd::Record {
+                time: 0,
+                source: "webd".into(),
+                severity: logd::Severity::Info,
+                message: format!("code {}", round * 10 + n),
+                code: Some("C5001010".into()),
+                about: Vec::new(),
+            });
+        }
+        logs.settle();
+        let (got, at) = problem::feed::read(&path, cursor).map_err(|e| e.to_string())?;
+        cursor = at;
+        seen.extend(got.into_iter().map(|p| p.posted.text));
+    }
+    let files = logd::files::history_files(&dir);
+    let total: u64 = files
+        .iter()
+        .filter_map(|f| std::fs::metadata(f).ok())
+        .map(|m| m.len())
+        .sum();
+    let _ = std::fs::remove_dir_all(&dir);
+    let want: Vec<String> = (0..100).map(|n| format!("code {n}")).collect();
+    if seen != want || total > 4_000 || files.len() < 2 {
+        return Err(format!(
+            "{} read, {total} bytes in {} files",
+            seen.len(),
+            files.len()
+        ));
+    }
+    Ok(format!(
+        "100 codes in {} files of 4000 bytes in all, every one read once, in order",
+        files.len()
+    ))
+}
+
+/// Its fuzzer: a workspace of its own, named by its manifest.
+const FUZZER: buildaid::fuzz::Fuzzer = buildaid::fuzz::Fuzzer {
+    manifest: Some("fuzz/Cargo.toml"),
+    package: "qsdemofuzz",
+    binary: "qsdemofuzz",
+    corpus: "fuzz/corpus",
+};
+
 /// One part: what it says when it held, or why it did not.
 type Part = fn() -> Result<String, String>;
 
 fn main() -> Result<(), String> {
-    if std::env::args().nth(1).as_deref() == Some("confined") {
-        confined_child();
+    let args: Vec<String> = std::env::args().collect();
+    match args.get(1).map(String::as_str) {
+        Some("confined") => confined_child(),
+        Some("reach") => reaching_child(args.get(2).map_or("", String::as_str)),
+        _ => {}
     }
-    let parts: [(&str, Part); 11] = [
+    let parts: [(&str, Part); 15] = [
         ("processor", processor),
         ("qemu", qemu),
         ("inventory", inventory),
@@ -552,6 +853,10 @@ fn main() -> Result<(), String> {
         ("buildaid", release),
         ("panics", panics),
         ("payload", media),
+        ("panels", console_panels),
+        ("state-copy", kept_set),
+        ("landlock", reach),
+        ("history", history),
     ];
     for (name, part) in parts {
         let line = part().map_err(|e| format!("QSDEMO {name} FAILED: {e}"))?;
