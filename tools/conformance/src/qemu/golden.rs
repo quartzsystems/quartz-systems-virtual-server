@@ -106,8 +106,9 @@ fn mask_line(line: &str) -> String {
     out
 }
 
-/// `line` with the build ID after `release` masked: `V1R0M0 <build>`,
-/// and `V1R0M0 build <build>` where a display spells it out.
+/// `line` with `release` and the build ID after it masked:
+/// `<release> <build>`, and `<release> build <build>` where a display
+/// spells it out.
 fn mask_build(line: &str, release: &str) -> String {
     let mark = format!("{release} ");
     let Some(at) = line.find(&mark) else {
@@ -126,7 +127,13 @@ fn mask_build(line: &str, release: &str) -> String {
     if end == after {
         return line.to_string();
     }
-    format!("{}<build>{}", &line[..after], &line[end..])
+    // The release too: a golden screen holds for every release.
+    format!(
+        "{}<release> {}<build>{}",
+        &line[..at],
+        &line[at + mark.len()..after],
+        &line[end..]
+    )
 }
 
 /// `line` with its value masked, when its label is of the host.
@@ -225,8 +232,8 @@ mod tests {
         let masked = mask(screen, "V1R0M0");
         assert_eq!(
             masked,
-            "QS/VS V1R0M0 <build> (Quartz Systems/Virtual Server)\n\
-             Release  . . . . . : V1R0M0 build <build> (test image)\n\
+            "QS/VS <release> <build> (Quartz Systems/Virtual Server)\n\
+             Release  . . . . . : <release> build <build> (test image)\n\
              Date and time  yyyy-mm-dd hh:mm UTC+hh:mm\n\
              The clock now shows yyyy-mm-dd hh:mm:ss UTC.\n\
              Uptime . . . . . . : 0 days hh:mm:ss\n\
