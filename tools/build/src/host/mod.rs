@@ -34,3 +34,4 @@ pub mod doctor;
 pub mod fixture;
 pub mod neutral;
 pub mod testrun;
+pub mod workflows;

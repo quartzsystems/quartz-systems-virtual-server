@@ -200,7 +200,23 @@ pub fn rows(ctx: &Ctx) -> Vec<Row> {
         catalogue(),
         wording(ctx),
         help(ctx),
+        workflows(ctx),
     ]
+}
+
+/// Every CI job runs its suites with what they need.
+fn workflows(ctx: &Ctx) -> Row {
+    let name = "CI jobs' suites and their images";
+    match super::workflows::check(&ctx.paths.repo) {
+        Ok(p) if p.is_empty() => row(
+            name,
+            true,
+            "every job has what its suites need".into(),
+            true,
+        ),
+        Ok(p) => row(name, false, p.join("; "), true),
+        Err(e) => row(name, false, e.to_string(), true),
+    }
 }
 
 #[cfg(test)]

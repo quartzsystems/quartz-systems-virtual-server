@@ -13,6 +13,7 @@
 pub mod base;
 pub mod install;
 pub mod limits;
+pub mod needs;
 pub mod network;
 pub mod partition;
 pub mod physio;
