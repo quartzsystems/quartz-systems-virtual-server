@@ -932,3 +932,224 @@ to come. It is built and signed by `release.yml` from the tag, with the
   there, are not explained.
 - `NEEDS-CODY`: the `release` environment and its three secrets, then
   the tag; the joint gate with QS/MC; the trademark review.
+
+## 2026-12-16: device release, QS/MC's base items, the nightly, V1R0M1
+
+The handoff "Device release, what QS/MC asked of `base/`, the nightly,
+V1R0M1", the second of three: QS/400's is done, QS/MC's joint gate
+pins this one.
+
+### The pin
+
+`523c7f6e`, QS/400's `main` of 2026-12-16 (`docs/PHASE0.md`), after
+`9a8053ab`. What it brought that QS/VS takes: `qsi`'s device release
+(bit 29; the host family's `Releasable`, `Release` and `TakeBack`;
+`ReleaseBar`; `QSI1701` to `QSI1708`), which `qsiserver`'s match over
+the host family had to name (refused as not agreed, below); `spake2`
+0.5.0-pre.0 with `curve25519-dalek` 5.1.0 alone, so `deny.toml` ignores
+no advisory any more; and the console port for a QS/400 installer whose
+disk has no LIC record (`46e126ea`). The kernel pin and the toolchain
+are unchanged. Clippy (host and musl), the unit tests, `build doctor`,
+`build deny` and `build notices --check` pass at the pin (`50f5459`).
+
+### Section 1: device release over QSI
+
+Not done: `BLOCKED(phase11): option 10 refuses a release or a take back for reasons QS/400's ReleaseBar has no value for`.
+The handoff says to stop and report rather than fold one into
+another. What option 10 refuses (`part/pio/src/device.rs`
+`releasable`, `part/partd/src/manager/physio.rs`) against
+`ReleaseBar` (Management 1, LoadSource 2, Uplink 3, PoolDisk 4, Held 5,
+Required 6, NoIommu 7):
+
+| Option 10 refuses | Message | `ReleaseBar` |
+|---|---|---|
+| the host's IOMMU does not translate | `QVS2410` | `NoIommu` (7) |
+| interrupt remapping is off | `QVS2411` | none |
+| the management interface's adapter, a load-source controller, an uplink's adapter, a pool disk's controller | `QVS2406` | 1 to 4 |
+| the console's display adapter (`Use::Display`) | `QVS2406` | none |
+| a PCI bridge, the host's plumbing (`Use::Bridge`) | `QVS2406` | none |
+| it or a device of its group cannot be reset alone | `QVS2408` | none |
+| it or a device of its group signals no message interrupt | `QVS2409` | none |
+| a device of its group the host uses | `QVS2407` | one of 1 to 4, or none for a display or bridge |
+| take back while any profile names it, required or not | `QVS2415` | `Required` (6) covers only a profile that requires it |
+
+Asked of QS/400: values for interrupt remapping off, a display adapter,
+a bridge, no reset alone and no message interrupts, and a take back
+refused for a profile that names a device without requiring it (or
+`Required` widened to say "named"). Until then the hello does not say
+bit 29 and the three operations are refused as not agreed
+(`docs/QSISERVER.md`); `qsictl` and `qsi-device-release` wait with them.
+
+### Section 2: what QS/MC asked of `base/`
+
+Each item is in `base/`, used by QS/VS as before, inside the neutrality
+check, and shown by `build fixture` from a git dependency
+(`docs/BASE.md`, "What QS/MC asked of `base/` for the joint gate"):
+
+| Item | What | Commit |
+|---|---|---|
+| 35 | the power panel's lines and the units panel's machine noun are the product's | `9f5f6a3` |
+| 36 | `buildaid::fuzz::Fuzzer::manifest` | `8142dad` |
+| 41 | `update::state_copy` over a set of folders, owners and modes kept, a cut restore finished | `1a3e911` |
+| 42 | `panels::volume`, a removable volume behind `Mounter` | `a15eb4b` |
+| 50 | `confine::landlock` and `Policy`; five of QS/VS's services held to their reach, the kernel's `SECURITY_LANDLOCK` on (`docs/SECURITY.md`, "Their reach") | `bd50e9d`, `f41ead8` |
+| Log | the reference code history bounded by size (4 MiB files, 32 MiB), oldest dropped; the problem service's reader follows each cut | `937879a` |
+| Fixture | QSDEMO shows each | `d83fbb2` |
+
+`build fixture` at `d83fbb2`: QSDEMO built from git dependencies with
+16 base crates, none outside `base/`, every part held (Landlock ABI 7
+in WSL's kernel).
+
+### Section 3: the outside harness
+
+`docs/CONFORMANCE.md`, "For QS/MC's joint gate": the test image with
+release-style keys and its ISO, QS/400's guest image and ISO at the
+pin, disks for a mirrored pool and one pulled while the host runs, the
+two network ports, the pairing password by the hook (`pairing`, new;
+`qsi-pairing` pairs a second console with it), two devices in one
+isolation group, an update image that confirms and one that cannot
+(`fail-trial`), and a standalone QS/400 with its `*QSI` listener
+(`5764a28`, `c675e2a`).
+
+### Section 4: documents
+
+`docs/RELEASE_NOTES_V1R0M1.md` with "Corrected"; `docs/OPEN_QUESTIONS.md`
+items 6 (what CI does today) and 40 (the gate is run from QS/MC, open
+until QS/MC's record names its run); the names' review tracked once,
+in `docs/QUALIFICATION.md` ("The names"); `docs/BASE.md`.
+
+QS/400's installer in a partition: at the pin it draws on the console
+port. `service-install-console` IPLed QS/400's ISO (built at the pin,
+with a response file) from source D onto a blank virtual disk and read
+`Install Licensed Internal Code - Status` in a console viewer as QS/400's
+golden `install/lic-status`, the partition Starting with `C6004020`.
+The suite no longer takes the installed system's sign-on in its place
+(`2f2f60b`), and V1R0M1's notes say, under "Corrected", that the limit
+is gone.
+
+### Section 5: the nightly
+
+The last nightly before this work (run 49671406488, 2026-12-15, at
+`a424c24`) failed in four shards: `pools` and `mirror`, whose runners'
+`apt-get update` was refused by a package source of the runner image's
+own (`packages.microsoft.com`, 403): `b5e65d4` leaves every source
+but Ubuntu's out and retries; `partd` (`partition-identity`) and
+`network-qs400` (`net-qs400`), the QS/400 IPL that stalls on a hosted
+runner, unexplained. Its fuzz, soak and release jobs passed. Since
+then:
+
+- `build doctor` holds every CI job's suites to what the job builds or
+  is given (`tools/build/src/host/workflows.rs` over
+  `conformance::suite::needs`); every job passes it, and a unit test
+  runs it on the workflows (`faf1837`).
+- A suite whose guest goes after one of its waits ran out keeps the
+  evidence, taken over the hooks' channel before QEMU is killed: the
+  host's dump, each partition's serial log and codes with their times,
+  the host's last 300 codes with their times, the host's load; every
+  failed suite also keeps the runner's processor, count, load and
+  memory. `<target>/conformance/evidence/<suite>/`, uploaded with the
+  shard's logs (`1f4a834`).
+- A QS/400 IPL or power down that passes says how long each milestone
+  took after the activation (`C6001011`, `C6001012`, `C6001050`,
+  `C6001090`, `D1001090`), as `milestones:` lines of the suite's log.
+- `partition-core-sched`, failing, keeps each look that saw both
+  partitions on the core's two threads (at most 20): each thread, its
+  partition, its `/proc/<tid>/stat` and `sched` (its `core_cookie`
+  among it) and the scheduler's `sched/debug` (`core-sched.txt`).
+- No time limit was raised.
+
+Run in WSL at this work's images (the test image of `7213125`, then
+of `cda5c7a`, KVM, QS/400's guest image and ISO built at the pin), each
+passed: `ipl`, `status`, `dhcp`, `static-vlan`, `time`, `supervision`,
+`shutdown`, `sockets`, `svc-problems`, `svc-hostdump`,
+`net-switch-create`, `net-uplink`, `qsi-pairing`, `qsi-end-to-end`,
+`qsi-log`, `service-install-console`, `service-panel`,
+`service-terminal`, and the nightly's two failures with
+`partition-core-sched`: `partition-identity` (117 s), `net-qs400`
+(`milestones: TESTLPAR (partition 1): C6001011 +30 s, C6001012 +34 s,
+C6001050 +39 s, C6001090 +39 s`) and `partition-core-sched` (3292
+looks, the two partitions at once 0 times). The services held by
+Landlock are among them: the log and problem services, the network and
+switch services, the QSI host server pairing, serving a console and
+reading the host's dumps. `service-panel` and `service-terminal` now
+take the host's release from the build, not `V1R0M0` (`d45b02a`).
+
+`NEEDS-CODY`: a dispatched nightly at `21d9d4d` or later, every suite
+on GitHub's runners, its run number here. Until it has run, the IPL
+stall on a hosted runner stays as the dated entry of 2026-12-14 left
+it.
+
+### Section 6: the release candidate
+
+`VERSION` is `1.0.1` (`cda5c7a`): V1R0M1, with
+`docs/RELEASE_NOTES_V1R0M1.md`. CI's update images of the next release
+are V1R0M2 (`qemu.yml`, `docs/CONFORMANCE.md`). The notices and the
+committed catalogue name V1R0M1 (`4c28ff6`, `84f778b`).
+
+Both ways, with V1R0M0's own harness at the tag `v1.0.0` on its test
+image, and V1R0M1's test update image of `cda5c7a`, both signed by one
+test key: `svc-update` (V1R0M0 in slot A with a partition running,
+V1R0M1 installed into slot B with the partition's VMM undisturbed,
+activated, confirmed with `C2012060`, the partition and the pairing as
+before), `svc-update-back` (V1R0M0 refused without leave with
+`QSI1104`, then installed with it and confirmed in slot A) and
+`svc-update-rollback` (V1R0M1's trial unconfirmed, the host back on
+V1R0M0 with its 7 state files as they were, `C2012075`, `A2001035`,
+`A2012070`, a problem and a host dump). All passed.
+
+`build release 1.0.1` at `4c28ff6`, with a test key set from
+`build keys` (release key and Secure Boot db key): built twice from
+clean, the 12 files the same byte for byte. Its hashes; a release
+signed with Cody's keys has others for every signed file:
+
+```
+850186163190eceb3797d901536d9299f676f350de09df9b7f80b5c668ef3a0f  MANIFEST.json
+af8596536f98632b205492879286e6aacf375c903e6d5a86390df7657562716b  MANIFEST.sig
+3c38d1eedb96b1e3a061b9d339693aa7d21ea3d7a93590e1a08fe09b032e410c  NOTICES.txt
+b91a5d33296886fce7848225a3294413d15476087dc05ab302b22177b30544a7  QSVS-V1R0M1-1125c37a3956.iso
+2291a9d2f2ef86afb37f959b033662c94d72c4f5c19f5de67ae381e7062300dc  QSVS-V1R0M1-update-2291a9d2f2ef.upd
+64c6821a1c262fd94381a212e87b1e1b9757997e40a236d61cf9899462202f42  RELEASE_NOTES_V1R0M1.md
+6cb5ed3d96f6eac01876b6fbb175f56072cd06833666cd65e867df97b8829dc4  catalogue.json
+21584e8d75a2fdb60d264b08742726cc70e635b8a9d5e3e3fef817350c33c138  catalogue.schema.json
+3b6b0b922a661e05e3d054afdc9c5798a982756913f2fca9c85d98b9aba3715b  qsvs-db.cer
+604a0525a7d1268e0098e969876ee8bd0d9f5035b12356162826bef1eb52abcc  stream/index.toml
+```
+
+At `21d9d4d`: clippy (host and musl), `cargo fmt --check`, every unit
+test, `build doctor` (the neutrality of `base/`, the headers, the CI
+jobs' suites and their images), `build deny` and `build notices
+--check` pass. The tag, `v1.0.1`, is Cody's: `NEEDS-CODY`.
+
+### What each item became
+
+| Item | Became | Commit |
+|---|---|---|
+| Step 0, the pin | `523c7f6e`; every suite run above passes, the full run is the nightly's | `50f5459` |
+| 1, device release over QSI | not done: `BLOCKED(phase11)`, above; the hello leaves bit 29 out | `50f5459`, `7213125` |
+| 2, item 35 | power panel's words the product's | `9f5f6a3` |
+| 2, item 36 | the fuzzer's manifest path | `8142dad` |
+| 2, item 41 | the state copy over a set of folders | `1a3e911` |
+| 2, item 42 | the removable volume in `base/panels` | `a15eb4b` |
+| 2, item 50 | Landlock in `base/confine`; five services held; `docs/SECURITY.md` | `bd50e9d`, `f41ead8` |
+| 2, the history | bounded by size, read across each cut | `937879a` |
+| 2, the fixture and `docs/BASE.md` | QSDEMO shows each | `d83fbb2`, `fb8412f` |
+| 3, the outside harness | `docs/CONFORMANCE.md`; the pairing hook | `c675e2a`, `5764a28` |
+| 4, the documents | V1R0M1's notes with "Corrected"; items 6 and 40; the names in `docs/QUALIFICATION.md` | `1ded630`, `cda5c7a` |
+| 4, QS/400's installer in a partition | shown at the pin; the limit gone | `2f2f60b` |
+| 5, the nightly's failures | the apt sources; the IPL stall unexplained, with evidence kept | `b5e65d4`, `1f4a834` |
+| 5, jobs and their images | `build doctor` | `faf1837` |
+| 5, evidence and milestones | kept on failure; milestones on success | `1f4a834` |
+| 5, a dispatched nightly | `NEEDS-CODY` | |
+| 6, V1R0M1 | built twice, the same; updates both ways and back | `cda5c7a`, `377795b`, `d45b02a`, `4c28ff6`, `84f778b` |
+| 6, the tag | `NEEDS-CODY` | |
+
+### Not done
+
+- `BLOCKED(phase11)`: device release over QSI, until QS/400's
+  `ReleaseBar` has a value for each reason option 10 refuses (Section 1
+  above); then the hello's bit 29, the mapping, `qsictl` and
+  `qsi-device-release`.
+- `BLOCKED(phase11)`: the QS/400 guest's IPL that stalls on a hosted
+  runner is not explained; a failing suite now keeps its evidence.
+- `NEEDS-CODY`: a dispatched nightly at `21d9d4d` or later, its run
+  number here; the tag `v1.0.1` with the `release` environment's keys.
