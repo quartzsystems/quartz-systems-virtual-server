@@ -9,6 +9,7 @@
 
 /// QS/VS's fuzzer (`tools/fuzz`).
 pub const FUZZER: buildaid::fuzz::Fuzzer = buildaid::fuzz::Fuzzer {
+    manifest: None,
     package: "fuzz",
     binary: "qsvsfuzz",
     corpus: "tools/fuzz/corpus",

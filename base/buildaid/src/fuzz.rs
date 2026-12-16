@@ -6,7 +6,8 @@
 //! target run for a time, each from the corpus kept in the repository,
 //! which `save` writes back. A target that finds something fails the
 //! step; its input is under `<target>/fuzz/crashes/`. The fuzzer is a
-//! binary of the product's that says `list` and `run NAME`.
+//! binary of the product's that says `list` and `run NAME`: a member of
+//! its workspace, or of a workspace of its own named by its manifest.
 
 use std::env;
 use std::path::PathBuf;
@@ -30,6 +31,10 @@ const PROFILE: &str = "fuzz";
 /// The product's fuzzer.
 #[derive(Clone, Copy, Debug)]
 pub struct Fuzzer {
+    /// Its manifest, relative to the repository, when it is a
+    /// workspace of its own (`tools/fuzz/Cargo.toml`); `None` for a
+    /// member of the repository's workspace.
+    pub manifest: Option<&'static str>,
     /// Its cargo package.
     pub package: &'static str,
     /// Its binary.
@@ -53,7 +58,12 @@ fn build(ctx: &Ctx, f: &Fuzzer) -> Result<PathBuf> {
     let mut cmd = Cmd::new(cargo, "fuzz");
     cmd.cwd(&ctx.paths.repo)
         .env("RUSTFLAGS", SANCOV)
-        .args(["build", "--locked", "--profile", PROFILE, "-p", package])
+        .args(["build", "--locked"]);
+    if let Some(manifest) = f.manifest {
+        cmd.arg("--manifest-path")
+            .arg(ctx.paths.repo.join(manifest));
+    }
+    cmd.args(["--profile", PROFILE, "-p", package])
         .args(["--target", HOST])
         .arg("--target-dir")
         .arg(dir(ctx))
